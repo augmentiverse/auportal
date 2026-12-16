@@ -2,6 +2,93 @@ const all = (selector, root = document) => [...root.querySelectorAll(selector)];
 const french = document.documentElement.lang === 'fr';
 const arabic = document.documentElement.lang === 'ar';
 
+
+// Shared navigation and local display preferences for the three editions.
+const local = (en,fr,ar) => arabic ? ar : french ? fr : en;
+const root = local('/', '/fr/', '/ar/');
+const html = document.documentElement;
+const actions = document.querySelector('.header-actions');
+const toggleTheme = document.createElement('button');
+toggleTheme.className='mode-switch';
+function theme(light) {
+  html.dataset.theme=light?'light':'dark';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',light?'#f7f8f6':'#081f38');
+  toggleTheme.title = light ? local('Dark theme','Mode sombre','الوضع الداكن') : local('Light theme','Mode clair','الوضع الفاتح');
+  toggleTheme.setAttribute('aria-label',toggleTheme.title);
+  toggleTheme.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">'+(light?'<path d="M21 14A9 9 0 0 1 10 3a8 8 0 0 0 11 11Z"/>':'<circle cx="12" cy="12" r="4"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3"/>')+'</svg>';
+}
+let light=false;
+try {light=localStorage.getItem('av-theme')==='light'} catch {}
+theme(light);
+toggleTheme.addEventListener('click',()=>{
+  theme(html.dataset.theme!=='light');
+  try {localStorage.setItem('av-theme',html.dataset.theme)} catch {}
+});
+actions?.querySelector('.mobile-menu')?.before(toggleTheme);
+const desktop=document.querySelector('.desktop-nav');
+const mobile=document.querySelector('.mobile-menu nav');
+function navLink(path,label){
+  const a=document.createElement('a');
+  a.href=root+path;
+  a.textContent=label;
+  if(location.pathname===a.pathname && !a.hash)a.setAttribute('aria-current','page');
+  return a;
+}
+const atlasName=local('Atlas','Atlas','الأطلس'), watch=local('Observatory','Observatoire','المرصد');
+const guide=local('AR glasses','Lunettes de RA','نظارات الواقع المعزّز');
+if(desktop && mobile){
+  const [technologies,standards]=all('.nav-drop',desktop);
+  const concept=desktop.querySelector('a');
+  if(technologies && standards && concept){
+    concept.textContent=local('Understand','Comprendre','مدخل');
+    const rename=(drop,label,path,extra)=>{
+      drop.querySelector('summary').firstChild.textContent=label;
+      const shortcut=navLink(path,extra);
+      shortcut.className='drop-all';
+      drop.querySelector('.dropdown').prepend(shortcut);
+    };
+    rename(technologies,atlasName,'#atlas',local('Interactive atlas','Atlas interactif','الأطلس التفاعلي')+' →');
+    rename(standards,watch,'observatory/',local('Compare WebXR and OpenXR','Comparer WebXR et OpenXR','مقارنة WebXR وOpenXR')+' →');
+    const focus=navLink('guides/',local('Field guide','Guide pratique','الدليل الميداني')+' →');
+    focus.className='drop-all';
+    technologies.querySelector('.dropdown').prepend(focus);
+    const app=desktop.querySelector('a[href="'+root+'applications/"]');
+    if(app)app.textContent=local('Use cases','Cas d’usage','التطبيقات');
+    mobile.prepend(navLink('guides/',local('Field guide','Guide pratique','الدليل الميداني')),navLink('#atlas',atlasName),navLink('observatory/',watch),navLink('guides/ar-glasses/',guide));
+    mobile.addEventListener('click',e=>{if(e.target.closest('a'))mobile.closest('details').open=false});
+    desktop.addEventListener('click',e=>{const menu=e.target.closest('details');if(menu&&e.target.closest('a'))menu.open=false});
+  }
+}
+const langMenu=actions?.querySelector('.language-switch');
+const narrow=matchMedia('(max-width: 640px)');
+function placeLanguages(){
+  if(!langMenu||!mobile)return;
+  if(narrow.matches)mobile.prepend(langMenu);
+  else actions.prepend(langMenu);
+}
+placeLanguages();
+narrow.addEventListener('change',placeLanguages);
+all('.scene').forEach(scene=>{
+  const buttons=all('button',scene);
+  const pins=scene.querySelector('.pins'), data=scene.querySelector('.values');
+  buttons.forEach((btn,index)=>btn.addEventListener('click',()=>{
+    buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+    scene.dataset.view=String(index);
+    pins.hidden=index!==1;
+    data.hidden=index!==2;
+  }));
+});
+all('.page-hero-grid.with-map .constellation').forEach(panel=>{
+  const details=document.createElement('details'), summary=document.createElement('summary');
+  summary.textContent=local('Explore connections','Explorer les connexions','استكشاف الروابط');
+  details.className='compact-graph';
+  panel.before(details);
+  details.append(summary,panel);
+  const handle=()=>{details.open=!narrow.matches};
+  handle();
+  narrow.addEventListener('change',handle);
+});
+
 // Keep the user's place when switching between equivalent pages.
 all('[data-language-switch]').forEach(link => {
   function updateLanguageLink() {
@@ -9,7 +96,7 @@ all('[data-language-switch]').forEach(link => {
     url.hash = location.hash;
     const query = new URLSearchParams(location.search);
     // Categories use shared stable values; free-text search belongs to its language.
-    if (link.lang !== document.documentElement.lang) query.delete('q');
+    if (!location.pathname.endsWith('/search/') && link.lang !== document.documentElement.lang) query.delete('q');
     url.search = query.toString();
     link.href = url.href;
   }
@@ -38,7 +125,7 @@ const normalise = text => text.toLocaleLowerCase(arabic ? 'ar' : french ? 'fr' :
 all('.filter-scope').forEach(scope => {
   const input = scope.querySelector('[data-filter-search]');
   const category = scope.querySelector('[data-filter-category]');
-  const items = all('.filter-item', scope).map(element => ({ element, text: normalise(element.textContent) }));
+  const items = all('.filter-item', scope).map(element => ({ element, text: normalise(element.textContent+' '+(element.dataset.terms || '')) }));
   const params = new URLSearchParams(location.search);
   input.value = params.get('q') || '';
   if ([...category.options].some(option => option.value === params.get('category'))) category.value = params.get('category');

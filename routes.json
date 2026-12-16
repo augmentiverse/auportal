@@ -1030,5 +1030,293 @@
     "category": "مرجع",
     "noindex": true,
     "lang": "ar"
+  },
+  {
+    "url": "/guides/",
+    "title": "Spatial computing field guide",
+    "description": "Seven chapters on AR and the Augmentiverse, from a museum label to a field experiment.",
+    "category": "Reference",
+    "noindex": false,
+    "lang": "en"
+  },
+  {
+    "url": "/guides/framework/",
+    "title": "Three ways to read a museum label",
+    "description": "Separate augmented reality, spatial computing and the Augmentiverse through one exhibit.",
+    "category": "Reference",
+    "noindex": false,
+    "lang": "en"
+  },
+  {
+    "url": "/guides/tracking/",
+    "title": "How a camera finds its pose",
+    "description": "Follow six degrees of freedom from sensor readings to a visible tracking error.",
+    "category": "Technologies",
+    "noindex": false,
+    "lang": "en"
+  },
+  {
+    "url": "/guides/occlusion/",
+    "title": "Why a label shows through a hand",
+    "description": "Distinguish a surface intersection from a depth measurement.",
+    "category": "Technologies",
+    "noindex": false,
+    "lang": "en"
+  },
+  {
+    "url": "/guides/persistence/",
+    "title": "Finding the same place tomorrow",
+    "description": "Separate local tracking, persistent identity and shared access.",
+    "category": "Research",
+    "noindex": false,
+    "lang": "en"
+  },
+  {
+    "url": "/guides/portability/",
+    "title": "What travels between platforms?",
+    "description": "A portability checklist for a 3D exhibit, its viewer and its anchor.",
+    "category": "Standards",
+    "noindex": false,
+    "lang": "en"
+  },
+  {
+    "url": "/guides/inclusion/",
+    "title": "A visit without a camera",
+    "description": "Design an equivalent route for visitors who decline tracking or cannot use gestures.",
+    "category": "Applications",
+    "noindex": false,
+    "lang": "en"
+  },
+  {
+    "url": "/guides/measurement/",
+    "title": "Measure an alignment error",
+    "description": "Explore the effect of viewing distance, then compare the model with a field observation.",
+    "category": "Research",
+    "noindex": false,
+    "lang": "en"
+  },
+  {
+    "url": "/fr/guides/",
+    "title": "Guide pratique de l’informatique spatiale",
+    "description": "Sept chapitres sur la RA et l’Augmentiverse, du cartel de musée à l’expérience de terrain.",
+    "category": "Reference",
+    "noindex": false,
+    "lang": "fr"
+  },
+  {
+    "url": "/fr/guides/framework/",
+    "title": "Trois lectures d’un cartel de musée",
+    "description": "Distinguer réalité augmentée, informatique spatiale et Augmentiverse à partir d’une seule œuvre.",
+    "category": "Reference",
+    "noindex": false,
+    "lang": "fr"
+  },
+  {
+    "url": "/fr/guides/tracking/",
+    "title": "Comment la caméra se repère",
+    "description": "Suivre les six degrés de liberté, des capteurs à l’erreur visible.",
+    "category": "Technologies",
+    "noindex": false,
+    "lang": "fr"
+  },
+  {
+    "url": "/fr/guides/occlusion/",
+    "title": "Pourquoi le cartel traverse la main",
+    "description": "Distinguer intersection avec une surface et mesure de profondeur.",
+    "category": "Technologies",
+    "noindex": false,
+    "lang": "fr"
+  },
+  {
+    "url": "/fr/guides/persistence/",
+    "title": "Retrouver le même lieu demain",
+    "description": "Distinguer suivi local, identité persistante et accès partagé.",
+    "category": "Research",
+    "noindex": false,
+    "lang": "fr"
+  },
+  {
+    "url": "/fr/guides/portability/",
+    "title": "Que peut-on transférer entre plateformes ?",
+    "description": "Une grille de vérification pour le modèle 3D, la visionneuse et l’ancre.",
+    "category": "Standards",
+    "noindex": false,
+    "lang": "fr"
+  },
+  {
+    "url": "/fr/guides/inclusion/",
+    "title": "Une visite sans caméra",
+    "description": "Concevoir un parcours équivalent sans suivi ni gestes imposés.",
+    "category": "Applications",
+    "noindex": false,
+    "lang": "fr"
+  },
+  {
+    "url": "/fr/guides/measurement/",
+    "title": "Mesurer une erreur de recalage",
+    "description": "Explorer l’effet de la distance et comparer le modèle à une observation de terrain.",
+    "category": "Research",
+    "noindex": false,
+    "lang": "fr"
+  },
+  {
+    "url": "/ar/guides/",
+    "title": "دليل الحوسبة المكانية",
+    "description": "سبعة فصول عن الواقع المعزّز والأوغمنتيفرس، من بطاقة متحفية إلى تجربة ميدانية.",
+    "category": "Reference",
+    "noindex": false,
+    "lang": "ar"
+  },
+  {
+    "url": "/ar/guides/framework/",
+    "title": "ثلاث قراءات لبطاقة متحفية",
+    "description": "تمييز الواقع المعزّز والحوسبة المكانية والأوغمنتيفرس من خلال قطعة واحدة.",
+    "category": "Reference",
+    "noindex": false,
+    "lang": "ar"
+  },
+  {
+    "url": "/ar/guides/tracking/",
+    "title": "كيف تحدّد الكاميرا موضعها واتجاهها؟",
+    "description": "تتبّع درجات الحرية الست من بيانات المستشعرات إلى الخطأ المرئي.",
+    "category": "Technologies",
+    "noindex": false,
+    "lang": "ar"
+  },
+  {
+    "url": "/ar/guides/occlusion/",
+    "title": "لماذا تظهر البطاقة عبر اليد؟",
+    "description": "التمييز بين تقاطع شعاع مع سطح وقياس العمق.",
+    "category": "Technologies",
+    "noindex": false,
+    "lang": "ar"
+  },
+  {
+    "url": "/ar/guides/persistence/",
+    "title": "العثور على الموضع نفسه غداً",
+    "description": "فصل التتبّع المحلي عن الهوية الدائمة والوصول المشترك.",
+    "category": "Research",
+    "noindex": false,
+    "lang": "ar"
+  },
+  {
+    "url": "/ar/guides/portability/",
+    "title": "ما الذي ينتقل بين المنصات؟",
+    "description": "قائمة للتحقّق من النموذج الثلاثي الأبعاد والعارض والمرساة.",
+    "category": "Standards",
+    "noindex": false,
+    "lang": "ar"
+  },
+  {
+    "url": "/ar/guides/inclusion/",
+    "title": "زيارة من دون كاميرا",
+    "description": "تصميم مسار مكافئ لمن يرفض التتبّع أو يتعذّر عليه استخدام الإيماءات.",
+    "category": "Applications",
+    "noindex": false,
+    "lang": "ar"
+  },
+  {
+    "url": "/ar/guides/measurement/",
+    "title": "قياس خطأ المحاذاة",
+    "description": "استكشف أثر المسافة وقارن النموذج بملاحظة ميدانية.",
+    "category": "Research",
+    "noindex": false,
+    "lang": "ar"
+  },
+  {
+    "url": "/encyclopedia/",
+    "title": "Spatial encyclopedia",
+    "description": "Browse 24 technologies and standards by concept. Follow each definition to its sources and related topics.",
+    "category": "Reference",
+    "noindex": false,
+    "lang": "en"
+  },
+  {
+    "url": "/devices/",
+    "title": "AR eyewear observatory",
+    "description": "From professional headsets to everyday frames. Compare eight designs, including the Orion prototype.",
+    "category": "Technologies",
+    "noindex": false,
+    "lang": "en"
+  },
+  {
+    "url": "/papers/",
+    "title": "Research watch",
+    "description": "December 2026 selection. Three readings on interoperability, localisation and perception. Methods, results and limits.",
+    "category": "Research",
+    "noindex": false,
+    "lang": "en"
+  },
+  {
+    "url": "/lab/",
+    "title": "WebXR surface lab",
+    "description": "Aim a ray at a surface. Try a geometric simulation first, then place a point in the room on a compatible device.",
+    "category": "Technologies",
+    "noindex": false,
+    "lang": "en"
+  },
+  {
+    "url": "/fr/encyclopedia/",
+    "title": "Encyclopédie spatiale",
+    "description": "Explorer 24 technologies et standards par notion. Chaque définition mène à une fiche et à ses sources.",
+    "category": "Reference",
+    "noindex": false,
+    "lang": "fr"
+  },
+  {
+    "url": "/fr/devices/",
+    "title": "Observatoire des lunettes et casques AR",
+    "description": "Des casques professionnels aux montures du quotidien. Comparer huit modèles, dont le prototype Orion.",
+    "category": "Technologies",
+    "noindex": false,
+    "lang": "fr"
+  },
+  {
+    "url": "/fr/papers/",
+    "title": "Veille scientifique",
+    "description": "Sélection de décembre 2026. Trois lectures sur l’interopérabilité, la localisation et la perception. Méthodes, résultats et limites.",
+    "category": "Research",
+    "noindex": false,
+    "lang": "fr"
+  },
+  {
+    "url": "/fr/lab/",
+    "title": "Laboratoire WebXR",
+    "description": "Viser une surface avec un rayon. Commencez par la simulation, puis placez un point dans la pièce sur un appareil compatible.",
+    "category": "Technologies",
+    "noindex": false,
+    "lang": "fr"
+  },
+  {
+    "url": "/ar/encyclopedia/",
+    "title": "الموسوعة المكانية",
+    "description": "استكشف ٢٤ تقنية ومعياراً حسب المفهوم وانتقل من التعريف إلى التفاصيل والمصادر.",
+    "category": "Reference",
+    "noindex": false,
+    "lang": "ar"
+  },
+  {
+    "url": "/ar/devices/",
+    "title": "مرصد نظارات وخوذ الواقع المعزّز",
+    "description": "من الخوذ المهنية إلى النظارات اليومية. قارن ثمانية تصاميم تشمل نموذج أوريون الأولي.",
+    "category": "Technologies",
+    "noindex": false,
+    "lang": "ar"
+  },
+  {
+    "url": "/ar/papers/",
+    "title": "متابعة الأبحاث",
+    "description": "مختارات ديسمبر ٢٠٢٦ حول التشغيل البيني وتحديد الموقع والإدراك. المناهج والنتائج والحدود.",
+    "category": "Research",
+    "noindex": false,
+    "lang": "ar"
+  },
+  {
+    "url": "/ar/lab/",
+    "title": "مختبر WebXR",
+    "description": "وجّه شعاعاً إلى سطح. ابدأ بالمحاكاة ثم ضع نقطة في الغرفة على جهاز متوافق.",
+    "category": "Technologies",
+    "noindex": false,
+    "lang": "ar"
   }
 ]

@@ -42,7 +42,55 @@ export async function mountConstellation(panel) {
     description.querySelector('span').textContent = `${node.category} · ${node.summary}`;
   }
 
+  // Treat related topics as an undirected graph for exploratory reading.
+  let refreshPath = () => {};
+  if (panel.closest('#knowledge')) {
+    const adjacency = new Map(data.map(n=>[n.id,new Set(n.related)]));
+    for (const n of data) for (const id of n.related) adjacency.get(id)?.add(n.id);
+    const box = document.createElement('div');
+    box.className='av-path';
+    const label=document.createElement('label');
+    label.textContent=french?'Relier le sujet actif à…':arabic?'اربط الموضوع الحالي بـ…':'Connect the active topic to…';
+    const destination=document.createElement('select');
+    for (const n of data) destination.add(new Option(n.name,n.id));
+    destination.value='webgpu';
+    const output=document.createElement('div');
+    output.setAttribute('aria-live','polite');
+    label.append(destination);
+    box.append(label,output);
+    panel.closest('#knowledge').firstElementChild.append(box);
+    refreshPath=()=>{
+      const queue=[[active]],seen=new Set([active]);
+      let path;
+      while(queue.length){
+        const current=queue.shift(),last=current[current.length-1];
+        if(last===destination.value){path=current;break}
+        for(const next of adjacency.get(last)||[]){
+          if(seen.has(next)||!byId.has(next))continue;
+          seen.add(next);
+          queue.push([...current,next]);
+        }
+      }
+      output.replaceChildren();
+      if(!path){output.textContent=french?'Aucun chemin':arabic?'لا يوجد مسار':'No path';return}
+      path.forEach((id,i)=>{
+        if(i)output.append(arabic?' ← ':' → ');
+        const button=document.createElement('button');
+        button.type='button';
+        button.textContent=byId.get(id).name;
+        button.addEventListener('click',()=>{
+          select.value=id;
+          select.dispatchEvent(new Event('change'));
+          output.querySelector('button')?.focus({preventScroll:true});
+        });
+        output.append(button);
+      });
+    };
+    listen(destination,'change',refreshPath);
+  }
+
   function layout() {
+    refreshPath();
     const focus = byId.get(active);
     if (!focus) return;
     panel.dataset.active = active;

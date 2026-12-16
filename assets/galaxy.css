@@ -1,0 +1,163 @@
+.cosmos{background:radial-gradient(ellipse at 71% 46%,#103563 0%,#081e3b 35%,#041225 77%);color:#f5faff;overflow:hidden;--accent:#69f4e1}
+.cosmos-grid{display:grid;grid-template-columns:35% 65%;align-items:center}
+.story{position:relative;z-index:2;padding-block:44px;pointer-events:none}
+.story a,.story button,.story select{pointer-events:auto}
+.sky-title{color:#75eee1;text-transform:uppercase;letter-spacing:.17em;font-size:12px;font-weight:700}
+.story h1{font-size:clamp(42px,4.5vw,78px);line-height:1.05;margin:24px 0;text-wrap:initial;letter-spacing:-.045em;color:#fff}
+.story em{color:#68efdd;font-style:normal}
+.sky-lead{color:#c4d6ea;line-height:1.6;font-size:clamp(16px,1.25vw,20px);max-width:38ch}
+.sky-action,.sky-more{display:table;font-weight:650;font-size:15px;margin-top:18px}
+.sky-action,.sky-action:hover{background:#81efde;color:#051731;border-radius:26px;padding:11px 21px;margin-top:26px}
+.sky-action:hover{background:white}
+.sky-input,.scope{display:flex;flex-wrap:wrap;gap:6px}
+.sky-input{margin-top:23px}
+.sky-input button,.scope button,#signals select{border:1px solid #809fbb66;background:#0a2139;color:#e4f4ff;border-radius:22px;font-size:13px;padding:8px 12px}
+.scope button{font-size:19px;line-height:1;width:37px;height:37px;padding:0}
+.scope button:hover,.sky-input button:hover,.cosmos button[aria-pressed=true]{color:#77ffe8;border-color:#77ffe8}
+#signals{font-size:14px;color:#a8eade;max-width:36ch;margin-top:6px}
+.universe{position:relative;height:clamp(570px,47vw,780px);direction:ltr}
+.orbit{position:absolute;inset:0 0 48px;touch-action:none;cursor:grab;outline-offset:-4px;isolation:isolate}
+.orbit:active{cursor:grabbing}
+.orbit canvas{position:absolute;inset:0;width:100%;height:100%}
+.orbit button{position:absolute;left:0;top:0;transform:translate(-50%,-50%);font:600 clamp(12px,1vw,16px)/1.22 system-ui;border:1px solid transparent;border-radius:18px;padding:6px 9px;white-space:nowrap;color:white;text-shadow:0 1px 4px #00132b,0 0 7px #00132b;background:#041527a1;touch-action:none}
+.orbit button:hover,.orbit button:focus-visible{border-color:var(--hue,#73eedf);z-index:9;background:#061629}
+.orbit #sun{font-size:clamp(14px,1.42vw,24px);text-transform:uppercase;letter-spacing:.075em;color:#fff;background:transparent;text-shadow:0 1px 5px #002034,0 0 15px #07faff}
+.sat{position:absolute;bottom:14px;width:23%;text-align:center}
+.sat0{left:0}.sat1{right:0}
+.sat model-viewer{display:block;width:100%;height:clamp(85px,8vw,132px);background:transparent;--progress-bar-height:0;filter:drop-shadow(0 0 13px #65cbf957)}
+.sat a{font-size:12px;color:#c1e0f2}
+.scope{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);justify-content:center;width:max-content}
+.scope button:last-child{display:none}
+.sky-info{border-top:1px solid #94accc40;padding-block:17px 24px;color:#c4d8ee;display:grid;grid-template-columns:35% 65%;gap:0;align-items:center}
+#sky-help{font-size:13px;padding-inline-end:26px}
+#readout{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;font-size:15px}
+#readout a{color:#89f9e2;text-decoration:underline;text-underline-offset:4px}
+#readout strong{color:white}
+.network>summary{font-size:17px;padding-block:18px;border-bottom:1px solid var(--line)}
+.equipment .av-object{background:transparent;color:var(--ink)}
+.equipment :is(.av-object-top a,summary,details p){color:inherit}
+.equipment model-viewer{filter:drop-shadow(0 0 16px #a7e3ff55)}
+.equipment .intro h1,.equipment .intro h2{font-size:clamp(32px,3vw,55px)}
+:lang(ar) .story h1{letter-spacing:normal;line-height:1.32}
+:lang(ar) .sky-title{letter-spacing:normal}
+@media(max-width:1000px){
+.cosmos-grid,.sky-info{grid-template-columns:1fr}
+.story{padding:26px 0 0}
+.story h1{margin:12px 0;font-size:clamp(35px,6.5vw,54px)}
+.sky-lead{max-width:none;font-size:15px}
+.sky-action,.sky-more{display:inline-block;font-size:14px;margin:12px 10px 0 0}
+.sky-input{margin-top:12px}
+.universe{height:clamp(445px,90vw,620px)}
+#sky-help{margin-bottom:8px}
+}
+@media(max-width:620px){
+.orbit{inset:0 -10px 92px}
+.orbit button{font-size:11px;white-space:normal;max-width:105px;width:max-content;padding:4px 5px}
+.orbit #sun{font-size:12px;letter-spacing:.025em;max-width:none}
+.sat{width:29%;bottom:6px}
+.sat model-viewer{height:68px}
+.sat a{font-size:10px}
+.scope{width:110px;bottom:9px;gap:4px}
+.scope button{width:32px;height:32px}
+.sky-input button{font-size:12px}
+.sky-action{padding:8px 13px}
+}
+
+.orbit button[aria-pressed=true]{background:#031d32e6;color:white;border-color:var(--hue);box-shadow:0 0 16px #49e9ec40}
+#signals select{margin-top:7px;max-width:100%}
+.orbit:focus-visible{outline-offset:-3px}
+@media(max-width:600px){.story{padding-top:16px}.story h1{font-size:32px}.sky-lead{font-size:14px}.sky-more{font-size:13px}.sky-title{font-size:11px}}
+
+.concept-finder{position:relative;max-width:360px;margin-top:18px;pointer-events:auto}
+#cosmic-query{width:100%;border:1px solid #52829e;background:#061b33;color:white;padding:11px 18px;border-radius:24px;font:inherit;font-size:16px;line-height:1.4;appearance:auto}
+#cosmic-query::placeholder{color:#c2d8ea}
+#cosmic-results{position:absolute;inset-inline:0;top:100%;max-height:210px;overflow:auto;z-index:10;background:#06192f;color:white;border:1px solid #557799;border-radius:16px;padding:6px;box-shadow:0 10px 28px #030f26cc}
+#cosmic-results button{display:block;width:100%;text-align:start;border:none;color:white;padding:9px 12px;line-height:1.3;font-size:15px}
+#cosmic-results button:hover,#cosmic-results button:focus-visible{background:#163958;color:#7bfae0;outline-offset:-2px}
+.orbit button{white-space:normal;width:max-content;max-width:min(160px,30%);overflow-wrap:anywhere}
+.orbit #sun.sublevel{letter-spacing:0;text-transform:none;max-width:32%;font-size:clamp(12px,1.2vw,18px);background:#062037cf}
+#readout button{padding:5px 10px;border-radius:16px;color:#cde2fc;font-size:14px;line-height:1.4}
+#readout button:hover{border-color:#7deedc}
+.sky-choices{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+@media(max-width:620px){.orbit button{max-width:29%;font-size:11px}.concept-finder{margin-top:10px}.story{padding-top:14px}.story h1{font-size:30px}.sky-input{margin-top:6px}.sky-title{letter-spacing:.05em}}
+
+.story .browse{font-weight:600;border:0;padding:0;margin:14px 14px 0 0;color:#99fff0;font-size:15px}
+.story .sky-action{display:inline-block;font-size:13px;padding:8px 12px;margin-top:12px}
+.story h1{font-size:clamp(36px,3.65vw,66px);overflow-wrap:anywhere}
+.story h1 em{display:block}
+.story .sky-lead{font-size:clamp(16px,1.18vw,19px)}
+.story .sky-more{margin-top:12px}
+@media(max-width:620px){.story h1{font-size:30px}.story .sky-lead{font-size:14px}.story .browse{font-size:13px}.story .sky-action{font-size:12px}}
+
+.orbit #sun{white-space:nowrap;max-width:none;overflow-wrap:normal}
+.story h1 em{font-size:.92em}
+
+.cosmos{background:radial-gradient(ellipse at 38% 52%,#10325a 0%,#05182f 49%,#030e20 95%)}
+.cosmos-grid,.sky-info,.sky-top{width:94%;max-width:1920px;margin:auto}
+.sky-top{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-block:18px;border-bottom:1px solid #87a7cb38;position:relative;z-index:5}
+.sky-top strong{font-size:21px;letter-spacing:-.02em}
+.sky-top .concept-finder{margin:0;flex:1;max-width:480px}
+.sky-top>button,.sky-legend button,.cross-links button,.sky-directory button{border-radius:24px;font-size:13px;line-height:1.3;padding:8px 12px;border:1px solid #799bc044;color:white}
+.sky-legend{display:flex;gap:6px;flex-wrap:wrap;grid-column:1/-1;padding-top:14px}
+.sky-legend button:not(:first-child)::before,.cross-links button::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--key);margin-inline-end:7px}
+.sky-legend button:hover,.cross-links button:hover,.sky-directory button:hover,.sky-top>button:hover{background:#194368}
+.cosmos-grid{grid-template-columns:minmax(0,1fr) clamp(300px,26vw,440px);align-items:start}
+.cosmos .story{grid-column:2;grid-row:2;pointer-events:auto;padding:24px 0 20px;padding-inline-start:24px;margin-block:18px;border-inline-start:1px solid #84a5c434;min-width:0}
+.cosmos .story h1{font-size:clamp(22px,1.8vw,30px);font-weight:500;margin:15px 0;overflow-wrap:anywhere}
+.cosmos .story .sky-lead{font-size:16px;line-height:1.55}
+.cosmos .story .sky-title{letter-spacing:.08em}
+.cosmos .universe{grid-row:2;grid-column:1;height:clamp(570px,72vh,950px)}
+.cosmos .orbit{inset:0 0 75px}
+.cosmos .sat{bottom:6px;width:22%}
+.cosmos .sat model-viewer{height:clamp(90px,8.6vw,146px)}
+.sky-tip{position:absolute;z-index:4;pointer-events:none;color:#fff;background:#041226ed;border:1px solid #53d6ce;padding:10px 14px;max-width:min(255px,90%);border-radius:12px;font-size:14px;line-height:1.45}
+.sky-tip:lang(ar){direction:rtl}
+.cross-links{display:flex;flex-wrap:wrap;gap:6px;max-height:185px;overflow:auto;margin-top:18px}
+.cross-links strong{width:100%;color:#bcd3ee;font-size:14px}
+.cross-links button{font-size:13px;padding:7px 10px}
+.sky-directory{margin-top:14px}
+.sky-directory summary{font-size:14px}
+.sky-directory div{max-height:185px;overflow:auto}
+.sky-directory button{display:block;border:0;width:100%;text-align:start}
+.cosmos .sky-info{grid-template-columns:1fr auto;gap:14px}
+.cosmos:fullscreen,.cosmos.expanded{height:100dvh;width:100vw;overflow:auto}
+.cosmos.expanded{position:fixed;inset:0;z-index:9999}
+.cosmos:is(:fullscreen,.expanded) .universe{height:max(540px,calc(100dvh - 185px))}
+@media(max-width:950px){
+.cosmos .cosmos-grid{display:flex;flex-direction:column}
+.cosmos .story,.cosmos .universe,.sky-legend{width:100%}
+.cosmos .story{order:3;padding:15px 0 0;margin:0;border-inline-start:none;border-top:1px solid #65829655}
+.cosmos .story .sky-lead{max-width:none}
+.cosmos .universe{height:clamp(480px,76vh,680px)}
+.sky-legend{flex-wrap:nowrap;overflow:auto;padding-bottom:6px}
+.sky-legend button{flex:none}
+.sky-top{flex-wrap:wrap;padding-block:10px;gap:8px}
+.sky-top .concept-finder{order:3;flex-basis:100%;max-width:none}
+.cosmos .sky-info{grid-template-columns:1fr}
+.cosmos .sat{width:24%}
+.cosmos .orbit{bottom:87px}
+}
+@media(max-width:560px){.cosmos .universe{height:min(64vh,570px);min-height:420px}.cosmos .sat{width:29%}.cosmos .sat model-viewer{height:76px}.sky-top strong{font-size:17px}.sky-top>button{font-size:12px}.cosmos .scope{width:110px}}
+.selection-mobile{display:none}
+@media(max-width:950px){
+ .selection-mobile{display:block;position:absolute;bottom:88px;left:50%;transform:translateX(-50%);max-width:86%;text-align:center;font-size:13px;color:#88ffef;background:#05172dcb;padding:2px 8px;border-radius:10px}
+ .cosmos .orbit{bottom:118px}
+}
+.sky-legend button[aria-pressed=true]{background:#154658;border-color:#66f5dc}
+
+.cosmos .hand-control{position:absolute;top:0;right:0;display:grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid #809fbb66;border-radius:50%;background:#091e35dd;color:#bbe0ee;cursor:pointer}
+.cosmos .sat0 .hand-control{left:0;right:auto}
+.cosmos .hand-control:hover,.cosmos .hand-control:focus-visible{color:#77ffe8;border-color:currentColor}
+.cosmos .device-expand,.device-studio button{border:1px solid #809fbb66;color:#d5f3ff;background:#0a2139;border-radius:24px;cursor:pointer;padding:8px 14px}
+.cosmos .device-expand{position:absolute;right:0;top:0;font-size:18px;padding:0;width:30px;height:30px}
+.cosmos .sat1 .device-expand{right:auto;left:0}
+.device-studio{margin:0;padding:0;border:none;width:100vw;height:100dvh;max-width:none;max-height:none;background:radial-gradient(ellipse,#133655,#051427 75%);color:#e4f4ff}
+.device-studio::backdrop{background:#051427}
+.cosmos .device-studio .sat,.cosmos .device-studio .sat model-viewer{position:absolute;inset:0;height:100%;width:100%;touch-action:none}
+.device-studio .sat a,.device-studio .device-expand{display:none}
+.cosmos .device-studio .sat .hand-control{top:12px;left:10px;right:auto;width:40px;height:40px}
+.device-studio>div:nth-last-child(2){position:absolute;right:10px;top:12px;display:flex;gap:5px}
+.device-studio>div:last-child{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);width:min(94%,680px);text-align:center;pointer-events:none;background:#041226d9;border-radius:16px;padding:8px;font-size:14px}
+.device-studio>div:last-child:empty{display:none}
+body:has(.device-studio[open]){overflow:hidden}
+@media(max-width:430px){.device-studio>div button{font-size:12px;padding:8px}}
