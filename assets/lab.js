@@ -14,20 +14,71 @@ angle.addEventListener('input',render);
 render();
 const start = document.querySelector('#startXR');
 const status = start.nextElementSibling;
-const unavailable = tr('Use the simulation above. AR needs HTTPS and a compatible browser and device.','Utilisez la simulation ci-dessus. La RA nécessite HTTPS, un navigateur et un appareil compatibles.','استخدم المحاكاة أعلاه. يتطلب الواقع المعزّز HTTPS ومتصفّحاً وجهازاً متوافقين.');
-status.textContent = unavailable;
-if (navigator.xr && window.isSecureContext) {
-  navigator.xr.isSessionSupported('immersive-ar').then(ok=>{
-    if(ok){start.disabled=false;status.textContent=tr('Surface detection required.','Détection de surfaces requise.','يلزم دعم اكتشاف الأسطح.')}
-  }).catch(()=>{status.textContent=unavailable});
+const launch=start.textContent;
+const retry=document.createElement('button');
+retry.textContent=tr('Check again','Vérifier à nouveau','تحقق مجدداً');
+const demo=document.createElement('div');
+demo.hidden=true;
+const surface=document.createElement('canvas');
+surface.width=720;surface.height=360;surface.tabIndex=0;
+surface.style.cssText='display:block;width:100%;cursor:crosshair;border-radius:12px';
+const instructions=tr('Simulation without camera. Click, tap or use the arrow keys to move the orange point.','Simulation sans caméra. Cliquez, touchez la grille ou utilisez les flèches pour déplacer le point orange.','محاكاة بلا كاميرا. انقر أو المس الشبكة أو استخدم الأسهم لتحريك النقطة البرتقالية.');
+surface.setAttribute('aria-label',instructions);
+const help=document.createElement('p');help.textContent=instructions;
+demo.append(help,surface);status.after(demo,retry);
+let x=360,y=220;
+function paint(){
+ const c=surface.getContext('2d');
+ c.fillStyle='#07192c';c.fillRect(0,0,720,360);
+ c.strokeStyle='#276084';c.beginPath();
+ for(let i=-12;i<=12;i++){c.moveTo(360+i*34,0);c.lineTo(360+i*120,360)}
+ for(let i=0;i<=12;i++){const h=360*i/(36-2*i);c.moveTo(0,h);c.lineTo(720,h)}
+ c.stroke();c.beginPath();c.arc(x,y,13,0,2*Math.PI);c.fillStyle='#ff8926';c.fill();c.strokeStyle='white';c.stroke();
 }
+surface.onclick=e=>{
+ const r=surface.getBoundingClientRect();
+ x=(e.clientX-r.left)*720/r.width;y=(e.clientY-r.top)*360/r.height;paint();
+};
+surface.onkeydown=e=>{
+ const delta={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,-12],ArrowDown:[0,12]}[e.key];
+ if(!delta)return;
+ e.preventDefault();x=Math.max(13,Math.min(707,x+delta[0]));y=Math.max(13,Math.min(347,y+delta[1]));paint();
+};
+let supported=false;
+function fallback(message){
+ supported=false;status.textContent=message;
+ start.textContent=tr('Try the simulation','Essayer la simulation','جرّب المحاكاة');
+ start.disabled=false;retry.hidden=false;
+}
+async function check(){
+ demo.hidden=true;retry.hidden=true;start.disabled=true;
+ start.textContent=tr('Checking…','Vérification…','جارٍ التحقق…');
+ status.textContent='';
+ if(!window.isSecureContext)return fallback(tr('Open this page over HTTPS to use AR.','Ouvrez cette page en HTTPS pour utiliser la RA.','افتح الصفحة عبر HTTPS لاستخدام الواقع المعزز.'));
+ if(!navigator.xr?.isSessionSupported)return fallback(tr('WebXR is unavailable here. Open this page on an AR-compatible phone.','WebXR est indisponible dans ce navigateur. Pour la RA, ouvrez cette page sur un téléphone compatible.','لا يتوفر WebXR هنا. افتح الصفحة على هاتف يدعم الواقع المعزز.'));
+ try{
+  supported=await Promise.race([navigator.xr.isSessionSupported('immersive-ar'),new Promise((_,reject)=>setTimeout(reject,6000))]);
+  if(!supported)return fallback(tr('This browser and device cannot start immersive AR.','La RA immersive est indisponible avec ce navigateur sur cet appareil. Essayez un téléphone compatible WebXR.','الواقع المعزز الغامر غير متاح على هذا الجهاز مع هذا المتصفح.'));
+  start.textContent=launch;start.disabled=false;
+  status.textContent=tr('Aim at a textured surface.','Visez une surface texturée.','وجّه الجهاز نحو سطح ذي تفاصيل.');
+ }catch{fallback(tr('Could not verify AR support.','Impossible de vérifier la compatibilité RA.','تعذر التحقق من دعم الواقع المعزز.'))}
+}
+retry.onclick=check;
+check();
 start.addEventListener('click',async()=>{
+  if(!supported){
+    demo.hidden=!demo.hidden;
+    start.textContent=demo.hidden?tr('Try the simulation','Essayer la simulation','جرّب المحاكاة'):tr('Close simulation','Fermer la simulation','أغلق المحاكاة');
+    if(!demo.hidden){paint();surface.focus()}
+    return;
+  }
+  status.textContent=tr('Starting AR…','Démarrage de la RA…','جارٍ بدء الواقع المعزز…');
   start.disabled=true;
-  let session,source,hit,placed;
+  let session,source,hit,placed,failed=false;
   try {
     session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test','local']});
     session.addEventListener('end',()=>{
-      source?.cancel();
+      if(failed)return;
       start.disabled=false;
       status.textContent=tr('Session closed.','Session terminée.','انتهت الجلسة.');
     },{once:true});
@@ -71,8 +122,13 @@ start.addEventListener('click',async()=>{
     }
     session.requestAnimationFrame(frame);
   }catch(e){
+    failed=true;
     if(session)await session.end().catch(()=>{});
-    start.disabled=false;
-    status.textContent=tr('AR could not start. Check permissions and hit-test support.','Démarrage impossible. Vérifiez les autorisations et la prise en charge du test d’intersection.','تعذّر التشغيل. تحقّق من الأذونات ودعم اختبار التقاطع.');
+    if(e.name==='NotAllowedError'||e.name==='SecurityError'){
+      start.disabled=false;
+      status.textContent=tr('AR access denied. Check site permissions and try again.','Accès à la RA refusé. Vérifiez les autorisations du site puis réessayez.','رُفض إذن الوصول. تحقق من أذونات الموقع وأعد المحاولة.');
+      return;
+    }
+    fallback(tr('AR could not start. Check permissions and hit-test support.','Démarrage impossible. Vérifiez les autorisations et la prise en charge du test d’intersection.','تعذّر التشغيل. تحقّق من الأذونات ودعم اختبار التقاطع.'));
   }
 });
