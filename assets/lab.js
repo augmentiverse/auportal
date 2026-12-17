@@ -21,7 +21,7 @@ const demo=document.createElement('div');
 demo.hidden=true;
 const surface=document.createElement('canvas');
 surface.width=720;surface.height=360;surface.tabIndex=0;
-surface.style.cssText='display:block;width:100%;cursor:crosshair;border-radius:12px';
+surface.style.cssText='display:block;width:100%;cursor:crosshair;touch-action:none;border-radius:12px';
 const instructions=tr('Simulation without camera. Click, tap or use the arrow keys to move the orange point.','Simulation sans caméra. Cliquez, touchez la grille ou utilisez les flèches pour déplacer le point orange.','محاكاة بلا كاميرا. انقر أو المس الشبكة أو استخدم الأسهم لتحريك النقطة البرتقالية.');
 surface.setAttribute('aria-label',instructions);
 const help=document.createElement('p');help.textContent=instructions;
@@ -35,10 +35,16 @@ function paint(){
  for(let i=0;i<=12;i++){const h=360*i/(36-2*i);c.moveTo(0,h);c.lineTo(720,h)}
  c.stroke();c.beginPath();c.arc(x,y,13,0,2*Math.PI);c.fillStyle='#ff8926';c.fill();c.strokeStyle='white';c.stroke();
 }
-surface.onclick=e=>{
+function position(e){
  const r=surface.getBoundingClientRect();
- x=(e.clientX-r.left)*720/r.width;y=(e.clientY-r.top)*360/r.height;paint();
+ x=Math.max(13,Math.min(707,(e.clientX-r.left)*720/r.width));
+ y=Math.max(13,Math.min(347,(e.clientY-r.top)*360/r.height));paint();
+}
+surface.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0)return;
+ surface.setPointerCapture(e.pointerId);position(e);
 };
+surface.onpointermove=e=>{if(e.isPrimary&&surface.hasPointerCapture(e.pointerId))position(e)};
 surface.onkeydown=e=>{
  const delta={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,-12],ArrowDown:[0,12]}[e.key];
  if(!delta)return;
@@ -74,10 +80,11 @@ start.addEventListener('click',async()=>{
   }
   status.textContent=tr('Starting AR…','Démarrage de la RA…','جارٍ بدء الواقع المعزز…');
   start.disabled=true;
-  let session,source,hit,placed,failed=false;
+  let session,source,hit,placed,failed=false,ended=false;
   try {
     session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test','local']});
     session.addEventListener('end',()=>{
+      ended=true;
       if(failed)return;
       start.disabled=false;
       status.textContent=tr('Session closed.','Session terminée.','انتهت الجلسة.');
@@ -85,11 +92,16 @@ start.addEventListener('click',async()=>{
     const gl=document.createElement('canvas').getContext('webgl',{alpha:true,xrCompatible:true});
     if(!gl) throw new Error('WebGL');
     await gl.makeXRCompatible();
+    if(ended)return;
     const layer=new XRWebGLLayer(session,gl);
     session.updateRenderState({baseLayer:layer});
     const local=await session.requestReferenceSpace('local');
+    if(ended)return;
     const viewer=await session.requestReferenceSpace('viewer');
+    if(ended)return;
     source=await session.requestHitTestSource({space:viewer});
+    if(ended)return;
+    status.textContent=tr('AR active. Aim at a surface.','RA active. Visez une surface.','الواقع المعزز نشط. وجّه الجهاز نحو سطح.');
     session.addEventListener('select',()=>{if(hit)placed=hit});
     // Project the room-space point into each eye independently.
     function draw(view,point,fixed){
@@ -110,6 +122,10 @@ start.addEventListener('click',async()=>{
       else{gl.clearColor(0,1,.84,1);box(radius,2);box(2,radius)}
     }
     function frame(time,f){
+      if(ended||failed)return;
+      try{renderFrame(f)}catch(error){fail(error)}
+    }
+    function renderFrame(f){
       session.requestAnimationFrame(frame);
       const pose=f.getViewerPose(local);
       hit=pose?f.getHitTestResults(source)[0]?.getPose(local)?.transform.position:null;
@@ -121,12 +137,13 @@ start.addEventListener('click',async()=>{
       for(const v of pose?.views||[]){draw(v,placed,true);draw(v,hit,false)}
     }
     session.requestAnimationFrame(frame);
-  }catch(e){
+  }catch(e){await fail(e)}
+  async function fail(e){
+    if(ended||failed)return;
     failed=true;
     if(session)await session.end().catch(()=>{});
     if(e.name==='NotAllowedError'||e.name==='SecurityError'){
-      start.disabled=false;
-      status.textContent=tr('AR access denied. Check site permissions and try again.','Accès à la RA refusé. Vérifiez les autorisations du site puis réessayez.','رُفض إذن الوصول. تحقق من أذونات الموقع وأعد المحاولة.');
+      fallback(tr('AR access denied. Allow AR in site settings, then check again.','Accès à la RA refusé. Autorisez la RA dans les paramètres du site, puis cliquez sur « Vérifier à nouveau ».','رُفض إذن الوصول. تحقق من أذونات الموقع وأعد المحاولة.'));
       return;
     }
     fallback(tr('AR could not start. Check permissions and hit-test support.','Démarrage impossible. Vérifiez les autorisations et la prise en charge du test d’intersection.','تعذّر التشغيل. تحقّق من الأذونات ودعم اختبار التقاطع.'));
