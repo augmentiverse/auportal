@@ -149,9 +149,9 @@ const notes={
   "يساعد دمج الصور وقياسات القصور الذاتي في تقدير حركة الكاميرا."
  ],
  "252": [
-  "Track hand movements to interact with a label. This demo detects motion rather than individual finger joints.",
-  "Suivre la main permet de manipuler le cartel. La démo de cette page détecte le mouvement global, sans identifier les articulations des doigts.",
-  "يتيح تتبّع اليد تحريك البطاقة. ترصد هذه الصفحة الحركة العامة دون مفاصل الأصابع."
+  "Track hand movements to interact with a label. This atlas estimates finger positions locally to distinguish gestures.",
+  "Suivre la main permet de manipuler le cartel. Cet atlas estime localement la position des doigts pour distinguer les gestes.",
+  "يتيح تتبّع اليد تحريك البطاقة. يقدّر الأطلس مواضع الأصابع محلياً لتمييز الإيماءات."
  ],
  "294": [
   "When the museum reopens, the label must load again at the same location.",
@@ -240,7 +240,7 @@ const summary=document.createElement('summary');directory.append(summary);story.
 const list=document.createElement('div');directory.append(list);
 const links=document.createElement('div');links.className='cross-links';more.after(links);
 const tooltip=document.createElement('div');tooltip.className='sky-tip';tooltip.hidden=true;stage.append(tooltip);
-const filters=[];let filter=-1,hover=-1,points=[],rects=[],focusX=0,focusY=0;
+let tourIndex=-1;const filters=[];let filter=-1,hover=-1,points=[],rects=[],focusX=0,focusY=0;
 const main=[0,56,1,98,70,203,196,210,348,347,308,49,245,315,294,147,345,252,84,217,21,55,343,259,238,349,246,105,189,28,42,44,46];
 const important=new Set(main);
 const tier=id=>!id?0:[56,1,98,70,294,238,308].includes(id)?1:id>=343?4:id>=196&&id<245?3:important.has(id)?2:5;
@@ -267,16 +267,39 @@ for(let t=0;t<49;t++){
  for(let j=1;j<7;j++)connect(t*7,t*7+j);
  for(const theme of bridges[t])connect(t*7,theme*7);
 }
+const reading=[
+ [204,209,'W3C · WebXR'],[253,259,'W3C · WebXR Hand Input'],[226,226,'W3C · WebGPU'],[230,230,'W3C · WGSL'],
+ [303,304,'W3C · DID'],[305,308,'W3C · Verifiable Credentials'],[218,224,'OpenUSD · Glossary'],
+ [211,212,'Khronos · glTF'],[197,203,'Khronos · OpenXR'],[274,280,'W3C · XR Accessibility']
+];
+const sources=["https://www.w3.org/TR/webxr/","https://www.w3.org/TR/webxr-hand-input-1/","https://www.w3.org/TR/webgpu/","https://www.w3.org/TR/WGSL/","https://www.w3.org/TR/did-core/","https://www.w3.org/TR/vc-data-model-2.0/","https://openusd.org/release/glossary.html","https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html","https://registry.khronos.org/OpenXR/specs/1.1/html/xrspec.html","https://www.w3.org/TR/xaur/"];
+const recent=[],ref=document.createElement('a'),trail=document.createElement('details');
+ref.className='atlas-ref';more.after(ref);
+trail.className='sky-directory atlas-trail';directory.before(trail);
+const trailTitle=document.createElement('summary'),trailBody=document.createElement('div');
+trail.append(trailTitle,trailBody);trailTitle.textContent=tr('Recently viewed','Notions récentes','المفاهيم الأخيرة');
+function readingList(id){
+ const source=reading.findIndex(([start,end])=>id+1>=start&&id+1<=end);
+ ref.hidden=source<0;
+ if(source>=0){ref.href=sources[source];ref.textContent=reading[source][2]+' ↗'}
+ const prev=recent.indexOf(id);if(prev!==-1)recent.splice(prev,1);
+ recent.unshift(id);recent.length=Math.min(9,recent.length);
+ trail.hidden=recent.length<2;
+ trailBody.replaceChildren();
+ for(const n of recent.slice(1))button(trailBody,graph[n].name,()=>{trail.open=false;pick(n,true);headline.scrollIntoView({block:'nearest'})});
+}
 const profile=new Map();
+const definitions=JSON.parse($('#atlas-definitions').textContent);
 function details(n){
  const id=n.id,topic=n.t==null?families[7]:atlas[n.t][1][index];
  if(!id)return [definition,'concept'];
  if(n.tool!=null)return [toolsList[n.tool][2+index],n.url];
  const page=routes[id]?'standards/'+routes[id]:n.url;
  const text=notes[id]?.[index]||(n.t===7?tracking[n.j][index]:profile.get(id));
- return [text||[families[n.f],topic,n.name].join('  ›  '),page];
+ return [text||definitions[id]||[families[n.f],topic,n.name].join('  ›  '),page];
 }
 function applyFilter(f){
+ const menu=top.querySelector('.atlas-family');if(menu)menu.value=String(f);
  filter=f;dirty=true;hover=-1;tooltip.hidden=true;
  filters.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===f+1)));
  filters[f+1].parentElement.scrollLeft=f<0?0:filters[f+1].offsetLeft-legend.offsetLeft-legend.clientWidth/2;
@@ -297,10 +320,11 @@ function updateLocation(id){
  const langUrl=new URL(a.href);langUrl.search=url.search;a.href=langUrl.href;
  });
 }
-const detailURL=n=>{const path=details(n)[1];return n.tool!=null?path:root+path+'/'};
+const detailURL=n=>{if(n.t===36)return root+"guides/inclusion/#gestures";const path=details(n)[1];return n.tool!=null?path:root+path+'/'};
 function pick(id,center=false){
+ if(tourIndex>=0&&tourSteps[tourIndex][0]!==id)endTour();
  if($('.selection-mobile'))readoutMobile(id);
- const n=graph[id];selected=id;dirty=true;updateLocation(id);
+ const n=graph[id];selected=id;dirty=true;updateLocation(id);readingList(id);
  stage.setAttribute('aria-label',tr('Spatial atlas','Atlas spatial','الأطلس المكاني')+' · '+n.name);
  if(filter>=0&&filter!==n.f)applyFilter(-1);
  header.textContent=id?[families[n.f],n.t!=null?atlas[n.t][1][index]:''].filter(Boolean).join(' / '):tr('Shared physical world','Monde physique partagé','العالم المادي المشترك');
@@ -326,6 +350,14 @@ fetch('/assets/ecosystem'+(fr?'-fr':ar?'-ar':'')+'.json').then(r=>r.json()).then
 function search(){
  matches.replaceChildren();const q=words(lookup.value);matches.hidden=!q;if(!q)return;
  const hits=graph.filter(n=>n.key.some(k=>k.includes(q))).sort((a,b)=>Number(b.key.includes(q))-Number(a.key.includes(q))||Number(b.key.some(k=>k.startsWith(q)))-Number(a.key.some(k=>k.startsWith(q))));
+ if(!hits.length&&q.length>=3){
+  const tokens=q.split(/\s+/);
+  const related=graph.filter(n=>tokens.every(word=>words(definitions[n.id]||'').includes(word)));
+  if(related.length){
+   const hint=document.createElement('small');hint.textContent=tr('In the explanations','Dans les définitions','في التعريفات');matches.append(hint);
+   hits.push(...related.slice(0,10));
+  }
+ }
  if(!hits.length)matches.textContent=tr('No matches','Aucun résultat','لا توجد نتائج');
  hits.forEach(n=>button(matches,n.name+' · '+families[n.f],()=>{
   lookup.value='';matches.hidden=true;pick(n.id,true);stage.focus({preventScroll:true});
@@ -581,6 +613,10 @@ function openDevice(viewer){
  if(active===viewer)return;
  if(studio.open)studio.close();
  active=viewer;
+ if(viewer.dataset.full&&viewer.getAttribute('src')!==viewer.dataset.full){
+  viewer.addEventListener('load',()=>{if(active===viewer)centerDevice()},{once:true});
+  viewer.src=viewer.dataset.full;
+ }
  slot=document.createComment('device');
  viewer.parentElement.before(slot);
  studio.prepend(viewer.parentElement);
@@ -689,6 +725,10 @@ gesture.onclick=async()=>{
    detector=model;
   }
   report(guide);
+  for(const container of [handStatus,hint]){
+   const key=document.createElement('span');key.setAttribute('aria-hidden','true');
+   key.textContent='☝︎  ·  ✋︎  ·  ✌︎  ·  ✊︎  ';container.prepend(key);
+  }
   timer=setInterval(analyze,70);
  }catch(err){if(token===request)console.warn(err);if(token===request)stopCamera(tr('Tracking unavailable. Use the mouse or keyboard.','Suivi indisponible. Utilisez la souris ou le clavier.','الكاميرا غير متاحة. استخدم الفأرة أو لوحة المفاتيح.'))}
 };
@@ -723,3 +763,43 @@ window.addEventListener('pagehide',stopInputs);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopInputs()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')stopInputs()});
 new IntersectionObserver(([entry])=>{if(!entry.isIntersecting)stopInputs()}).observe($('.cosmos'));
+
+// Guided exploration uses the same selection and links as manual navigation.
+const tourSteps=[
+ [0,'Imagine a museum where every visitor can see a label next to the same sculpture. How does it get there?','Imaginez un musée où chaque visiteur voit un cartel numérique près de la même sculpture. Comment le placer au bon endroit ?','تخيّل متحفاً يرى فيه كل زائر بطاقة رقمية بجوار المنحوتة نفسها. كيف نضعها في مكانها؟'],
+ [1,'Your glasses add the artist’s name to your view of the sculpture. Look at the highlighted links to see what makes that possible.','Les lunettes ajoutent le nom de l’artiste à votre vue de la sculpture. Les liens lumineux montrent les technologies associées.','تضيف النظارات اسم الفنان إلى مشهد المنحوتة. تبيّن الخطوط المضيئة التقنيات المرتبطة.'],
+ [49,'Walk around the sculpture. The device maps the room while estimating how it moves through it.','Vous contournez la sculpture. L’appareil repère des détails de la salle et estime son propre déplacement en construisant une carte.','تدور حول المنحوتة. يرصد الجهاز معالم القاعة ويقدّر حركته أثناء بناء الخريطة.'],
+ [70,'An anchor holds the label beside the artwork as your viewpoint changes. Sharing it requires a common reference.','Une ancre maintient le cartel près de l’œuvre quand vous bougez. Pour le partager avec un autre visiteur, les appareils doivent retrouver un repère commun.','تثبت المرساة البطاقة قرب العمل عند تحركك. لمشاركتها يحتاج الجهازان إلى مرجع مشترك.'],
+ [21,'A visitor passes between you and the label. Depth tells the renderer which part of the text to hide.','Un visiteur passe devant le cartel. La profondeur indique au moteur de rendu quelle partie du texte masquer.','يمر زائر أمام البطاقة. يحدد العمق أي جزء من النص يجب حجبه.'],
+ [252,'To try hand tracking here, activate gesture control. Move with one index finger raised to rotate the galaxy. Arrow keys work without a camera.','Pour essayer le suivi des mains, activez le contrôle gestuel. Déplacez la main avec l’index levé pour tourner la galaxie. Les flèches fonctionnent sans caméra.','جرّب التحكم بالإيماءات. حرّك يدك مع رفع السبابة لتدوير المجرة. تعمل الأسهم دون كاميرا.']
+];
+const tourEl=document.createElement('div');tourEl.className='atlas-tour';tourEl.hidden=true;
+top.after(tourEl);
+const tourStart=button(top,tr('Guided tour','Visite guidée','جولة إرشادية'),()=>tourIndex<0?showTour(0):endTour());
+tourStart.className='tour-start';top.insertBefore(tourStart,gesture);
+const selectFamily=document.createElement('select');
+selectFamily.className='atlas-family';selectFamily.setAttribute('aria-label',tr('Filter topics','Filtrer les thèmes','تصفية المواضيع'));
+filters.forEach((b,i)=>selectFamily.add(new Option(i?b.textContent:tr('All topics','Tous les thèmes','كل المواضيع'),i-1)));
+selectFamily.value=String(filter);
+selectFamily.onchange=()=>{endTour();applyFilter(+selectFamily.value)};
+top.insertBefore(selectFamily,finder);
+const explanation=document.createElement('p');explanation.setAttribute('aria-live','polite');tourEl.append(explanation);
+const prev=button(tourEl,tr('Back','Précédent','السابق'),()=>showTour(tourIndex-1));
+const next=button(tourEl,'',()=>tourIndex===tourSteps.length-1?endTour(true):showTour(tourIndex+1));
+button(tourEl,'×',()=>endTour(true)).setAttribute('aria-label',tr('Close tour','Fermer la visite','إغلاق الجولة'));
+function showTour(i){
+ tourIndex=i;
+ const row=tourSteps[i];
+ applyFilter(-1);pick(row[0],true);
+ tourEl.hidden=false;tourStart.setAttribute('aria-expanded','true');
+ explanation.textContent=(i+1)+' / '+tourSteps.length+' · '+graph[row[0]].name+' — '+row[index+1];
+ prev.disabled=!i;
+ next.textContent=i===tourSteps.length-1?tr('Finish','Terminer','إنهاء'):tr('Next','Suivant','التالي');
+ next.focus({preventScroll:true});
+}
+function endTour(focus=false){
+ tourIndex=-1;tourEl.hidden=true;tourStart.setAttribute('aria-expanded','false');
+ if(focus)tourStart.focus();
+}
+endTour();
+panel.addEventListener('keydown',e=>{if(e.key==='Escape'&&tourIndex>=0)endTour(true)});

@@ -172,3 +172,34 @@ body:has(.device-studio[open]){overflow:hidden}
 .sky-input:has(#speech[hidden]){display:none}
 @media(max-width:900px){.sky-top{flex-wrap:wrap;gap:8px}.sky-top .concept-finder{order:3;flex-basis:100%;max-width:none}}
 @media(max-width:620px){.sky-top #gesture{order:2;width:100%;min-height:38px}.sky-top strong{font-size:16px}}
+.atlas-family{display:none}
+.atlas-tour:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px auto 0;padding:12px 16px;width:94%;max-width:1920px;background:#0c2b43;border:1px solid #346275;border-radius:16px;color:#e5f4ff}
+.atlas-tour p{flex:1 1 360px;font-size:15px;line-height:1.5;margin:0}
+.atlas-tour button,.atlas-family{background:#0c243e;color:#dcf5ff;border:1px solid #6583a2;border-radius:22px;padding:8px 12px;font-size:13px}
+.atlas-tour button:disabled{opacity:.52}
+.atlas-tour button:nth-of-type(2),.sky-top .tour-start[aria-expanded=true]{color:#042039;background:#7de8d9}
+.sky-top>button{white-space:nowrap}
+@media(max-width:950px){
+.cosmos .sky-legend{display:none}
+.sky-top .atlas-family{display:block;min-width:0;flex:1 1 130px;max-width:200px}
+.sky-top .concept-finder{order:5}
+.sky-top .tour-start{order:1}
+.sky-top #gesture{order:2}
+.sky-top{flex-wrap:wrap}
+}
+@media(max-width:720px){
+.sky-top .atlas-family{order:4;max-width:none;flex:1 1 36%}
+.sky-top .concept-finder{order:5;flex:1 1 55%;min-width:0}
+.sky-top #gesture{width:auto;flex:auto}
+.sky-top .tour-start{flex:auto}
+.sky-top strong{flex:1 1 55%}
+.sky-top .concept-finder input{font-size:13px;padding-inline:10px}
+.sky-top .atlas-family,.sky-top>button{font-size:12px;padding:9px}
+.atlas-tour p{font-size:14px}
+}
+@media(max-width:560px){.sky-top .concept-finder{flex-basis:100%}.sky-top .atlas-family{flex-basis:100%}}
+
+.atlas-ref:not([hidden]){display:block;margin-top:10px;font-size:14px;color:#94e8df}
+.cosmos .atlas-trail[hidden]{display:none}
+#cosmic-results small{display:block;padding:9px 12px;color:#9edbff}
+.hand-status span,.device-studio>div:last-child span{white-space:nowrap;color:#89efdd}

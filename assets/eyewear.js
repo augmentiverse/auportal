@@ -69,8 +69,13 @@ try{
   const mini=[...document.querySelectorAll('.sat model-viewer')];
   for(const [i,v] of mini.entries()){
     v.addEventListener('keydown',e=>keyboard(e,v),true);
-    v.addEventListener('load',()=>{v.cameraOrbit='28deg 67deg 86%';v.fieldOfView='28deg'});
-    v.src=models[i].src;
+    v.addEventListener('load',()=>{if(!v.closest('dialog')){v.cameraOrbit='28deg 67deg 86%';v.fieldOfView='28deg'}});
+    v.dataset.full=models[i].src;
+    v.dataset.mini=models[i].src.replace('.glb','_mini.glb');
+    v.addEventListener('error',()=>{
+      if(v.getAttribute('src')===v.dataset.mini)v.src=v.dataset.full;
+    });
+    v.src=v.dataset.mini;
   }
 
 }catch{fail()}
