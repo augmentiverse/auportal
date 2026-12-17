@@ -161,3 +161,14 @@
 .device-studio>div:last-child:empty{display:none}
 body:has(.device-studio[open]){overflow:hidden}
 @media(max-width:430px){.device-studio>div button{font-size:12px;padding:8px}}
+
+.sky-top #gesture{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.sky-top #gesture svg{flex:none}
+
+.sky-top #gesture{border-color:#5bd7c4aa;background:#0b353f;color:#adfff1}
+.sky-top #gesture:hover,.sky-top #gesture[aria-pressed=true]{background:#82f2db;color:#062033}
+.sky-top #gesture:focus-visible{outline:2px solid white;outline-offset:3px}
+.hand-status:not(:empty){width:94%;max-width:1920px;margin:10px auto 0;font-size:14px;color:#b9f5ec}
+.sky-input:has(#speech[hidden]){display:none}
+@media(max-width:900px){.sky-top{flex-wrap:wrap;gap:8px}.sky-top .concept-finder{order:3;flex-basis:100%;max-width:none}}
+@media(max-width:620px){.sky-top #gesture{order:2;width:100%;min-height:38px}.sky-top strong{font-size:16px}}

@@ -547,7 +547,17 @@ const gesture=$('#gesture'),speech=$('#speech'),signals=$('#signals');
 const video=document.createElement('video');
 video.muted=true;video.playsInline=true;
 let stream,timer,request=0,detector,anchor,lastFrame,stable=0;
-const startText=gesture.textContent;
+const handIcon='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M7 13V5a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-7a1.5 1.5 0 0 1 3 0v8-5a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-13 4l-4-7q0-3 3-1Z"/></svg>';
+const startText=gesture.textContent.replace(/^✧\s*/, '');
+gesture.innerHTML=handIcon;
+const gestureLabel=document.createElement('span');
+gestureLabel.textContent=startText;
+gesture.append(gestureLabel);
+top.insertBefore(gesture,toggle);
+const handStatus=document.createElement('div');
+handStatus.className='hand-status';
+handStatus.setAttribute('role','status');
+top.after(handStatus);
 const guide=tr('Index to rotate · Open palm to move · Two fingers up/down to zoom · Fist to pause',
  'Index seul pour tourner · Paume ouverte pour déplacer · Deux doigts en V vers le haut ou le bas pour zoomer · Poing fermé pour suspendre',
  'السبابة للتدوير · الكف للنقل · إصبعان لأعلى أو لأسفل للتقريب والإبعاد · قبضة للتوقف');
@@ -558,13 +568,13 @@ const tools=document.createElement('div'),hint=document.createElement('div');
 studio.append(tools,hint);
 let active,slot;
 function report(message){
- signals.textContent=message;hint.textContent=message;
+ handStatus.textContent=message;hint.textContent=message;
 }
 function stopCamera(message=''){
  request++;clearInterval(timer);gestureTarget=0;syncDevices();
  stream?.getTracks().forEach(track=>track.stop());
  stream=null;video.srcObject=null;anchor=null;lastFrame=null;
- gesture.textContent=startText;gesture.setAttribute('aria-pressed','false');
+ gestureLabel.textContent=startText;gesture.setAttribute('aria-pressed','false');
  report(message);
 }
 function openDevice(viewer){
@@ -637,7 +647,7 @@ satellites.forEach((viewer,i)=>{
  hand.title=startText+' · '+viewer.getAttribute('alt');
  hand.setAttribute('aria-label',hand.title);
  hand.setAttribute('aria-pressed','false');
- hand.innerHTML='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M7 13V5a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-7a1.5 1.5 0 0 1 3 0v8-5a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-13 4l-4-7q0-3 3-1Z"/></svg>';
+ hand.innerHTML=handIcon;
  hand.onclick=()=>{
   if(gestureTarget===i+1){stopCamera();return}
   openDevice(viewer);
@@ -659,11 +669,12 @@ satellites.forEach((viewer,i)=>{
  },true);
 });
 gesture.onclick=async()=>{
+ signals.textContent='';
  recognition?.abort();
  if(gesture.getAttribute('aria-pressed')==='true'){stopCamera();return}
  const token=++request;
  gesture.setAttribute('aria-pressed','true');
- gesture.textContent=tr('Stop camera','Arrêter la caméra','إيقاف الكاميرا');
+ gestureLabel.textContent=tr('Stop camera','Arrêter la caméra','إيقاف الكاميرا');
  report(tr('Allow camera access for local motion detection.','Autorisez la caméra pour détecter les mouvements localement.','اسمح بالكاميرا لرصد الحركة محلياً.'));
  try{
   const input=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640}},audio:false});

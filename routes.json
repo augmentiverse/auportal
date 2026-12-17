@@ -1248,14 +1248,6 @@
     "lang": "en"
   },
   {
-    "url": "/lab/",
-    "title": "WebXR surface lab",
-    "description": "Aim a ray at a surface. Try a geometric simulation first, then place a point in the room on a compatible device.",
-    "category": "Technologies",
-    "noindex": false,
-    "lang": "en"
-  },
-  {
     "url": "/fr/encyclopedia/",
     "title": "Encyclopédie spatiale",
     "description": "Explorer 24 technologies et standards par notion. Chaque définition mène à une fiche et à ses sources.",
@@ -1280,14 +1272,6 @@
     "lang": "fr"
   },
   {
-    "url": "/fr/lab/",
-    "title": "Laboratoire WebXR",
-    "description": "Viser une surface avec un rayon. Commencez par la simulation, puis placez un point dans la pièce sur un appareil compatible.",
-    "category": "Technologies",
-    "noindex": false,
-    "lang": "fr"
-  },
-  {
     "url": "/ar/encyclopedia/",
     "title": "الموسوعة المكانية",
     "description": "استكشف ٢٤ تقنية ومعياراً حسب المفهوم وانتقل من التعريف إلى التفاصيل والمصادر.",
@@ -1308,14 +1292,6 @@
     "title": "متابعة الأبحاث",
     "description": "مختارات ديسمبر ٢٠٢٦ حول التشغيل البيني وتحديد الموقع والإدراك. المناهج والنتائج والحدود.",
     "category": "Research",
-    "noindex": false,
-    "lang": "ar"
-  },
-  {
-    "url": "/ar/lab/",
-    "title": "مختبر WebXR",
-    "description": "وجّه شعاعاً إلى سطح. ابدأ بالمحاكاة ثم ضع نقطة في الغرفة على جهاز متوافق.",
-    "category": "Technologies",
     "noindex": false,
     "lang": "ar"
   }
