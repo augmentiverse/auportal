@@ -515,8 +515,22 @@ stage.addEventListener('pointermove',e=>{
  const bounds=canvas.getBoundingClientRect(),x=e.clientX-bounds.left,y=e.clientY-bounds.top;
  hoverBox=rects.find(b=>b.id===id&&x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom);
  hover=id;const n=graph[id];tooltip.textContent=details(n)[0].endsWith('›  '+n.name)?details(n)[0]:n.name+' · '+details(n)[0];tooltip.hidden=false;
- tooltip.style.left=clamp(points[id].x+10,4,w-tooltip.offsetWidth-4)+'px';
- tooltip.style.top=clamp(points[id].y+(points[id].y>h/2?-tooltip.offsetHeight-55:55),4,h-tooltip.offsetHeight-4)+'px';
+ // Prefer the side that covers the fewest related labels.
+ const tw=tooltip.offsetWidth,th=tooltip.offsetHeight;
+ const anchor=hoverBox||{left:x,right:x,top:y,bottom:y};
+ const cx=(anchor.left+anchor.right)/2,cy=(anchor.top+anchor.bottom)/2;
+ const options=[[cx-tw/2,anchor.bottom+10],[cx-tw/2,anchor.top-th-10],
+  [anchor.right+10,cy-th/2],[anchor.left-tw-10,cy-th/2]];
+ let best=Infinity;
+ for(const [u,v] of options){
+  const left=clamp(u,4,w-tw-4),top=clamp(v,4,h-th-4);
+  const covers=b=>left<b.right&&left+tw>b.left&&top<b.bottom&&top+th>b.top;
+  let score=covers(anchor)?1000:0;
+  for(const b of rects)if(covers(b))score+=n.near.has(b.id)?10:1;
+  if(score<best){
+   best=score;tooltip.style.left=left+'px';tooltip.style.top=top+'px';
+  }
+ }
 });
 const mobileLabel=document.createElement('a');
 mobileLabel.className='selection-mobile';universe.append(mobileLabel);
