@@ -226,7 +226,9 @@ const toggle=button(top,tr('Full screen','Plein écran','ملء الشاشة'),a
 });
 function screenState(){
  const full=!!document.fullscreenElement||panel.classList.contains('expanded');
- toggle.textContent=full?tr('Exit','Quitter','خروج'):tr('Full screen','Plein écran','ملء الشاشة');
+ toggle.textContent=full?'⤢':'⛶';
+ toggle.title=full?tr('Exit','Quitter','خروج'):tr('Full screen','Plein écran','ملء الشاشة');
+ toggle.setAttribute('aria-label',toggle.title);
  toggle.setAttribute('aria-pressed',String(full));
 }
 document.addEventListener('fullscreenchange',screenState);
@@ -702,11 +704,51 @@ gesture.innerHTML=handIcon;
 const gestureLabel=document.createElement('span');
 gestureLabel.textContent=startText;
 gesture.append(gestureLabel);
-top.insertBefore(gesture,toggle);
+const atlasView=document.createElement('div'),controls=$('.scope');
+atlasView.className='atlas-view';
+universe.before(atlasView);
+atlasView.append(controls,universe);
+controls.insertBefore(toggle,bar[4]);
+controls.insertBefore(gesture,bar[5]);
+controls.setAttribute('role','group');
+controls.setAttribute('aria-label',tr('Galaxy controls','Commandes de la galaxie','أدوات المجرّة'));
+gesture.setAttribute('aria-pressed','false');
+screenState();
+const keyStrip=document.createElement('div');
+keyStrip.className='atlas-keys';
+controls.after(keyStrip);
+function commandLine(el,items,keyboard=false){
+ el.replaceChildren();
+ for(const [symbol,label] of items){
+  const item=document.createElement('span'),icon=document.createElement(keyboard?'kbd':'bdi');
+  icon.textContent=symbol;icon.dir='ltr';
+  item.append(icon,' ',label);el.append(item);
+ }
+}
+commandLine(keyStrip,[
+ ['← ↑ ↓ →',tr('Rotate','Tourner','تدوير')],
+ [tr('Shift','Maj','Shift')+' + ↔ ↕',tr('Move','Déplacer','نقل')],
+ ['− / +',tr('Zoom','Zoomer','تكبير وتصغير')],
+ ['Page ↑ ↓',tr('Browse','Parcourir','تصفّح')],
+ [tr('Enter','Entrée','Enter'),tr('Open','Ouvrir','فتح')],
+ [tr('Home','Début','Home'),tr('Reset','Recentrer','إعادة التوسيط')]
+],true);
 const handStatus=document.createElement('div');
 handStatus.className='hand-status';
 handStatus.setAttribute('role','status');
-top.after(handStatus);
+keyStrip.after(handStatus);
+function showCommands(){
+ const items=[
+  ['☝︎',tr('Index · rotate','Index · tourner','السبابة · تدوير')],
+  ['✋︎',tr('Palm · move','Paume · déplacer','الكف · نقل')],
+  ['✌︎',tr('V ↑ ↓ · zoom','V ↑ ↓ · zoomer','V ↑ ↓ · تكبير وتصغير')],
+  ['✊︎',tr('Fist · pause','Poing · pause','قبضة · إيقاف مؤقت')],
+  ['👌',tr('Thumb and index close · aim','Pouce et index proches · viser','تقريب الإبهام والسبابة · تصويب')],
+  ['◉',tr('Pinch and release · select','Pincer puis relâcher · sélectionner','اضغط ثم أفلت · اختيار')],
+  ['◷',tr('Hold 1.1 s · open','Maintenir 1,1 s · ouvrir','ثبّت ١٫١ ثانية · فتح')]
+ ];
+ commandLine(handStatus,items);
+}
 const guide=tr('Index to rotate · Open palm to move · Two fingers up/down to zoom · Fist to pause',
  'Index seul pour tourner · Paume ouverte pour déplacer · Deux doigts en V vers le haut ou le bas pour zoomer · Poing fermé pour suspendre',
  'السبابة للتدوير · الكف للنقل · إصبعان لأعلى أو لأسفل للتقريب والإبعاد · قبضة للتوقف');
@@ -717,6 +759,7 @@ const tools=document.createElement('div'),hint=document.createElement('div');
 studio.append(tools,hint);
 let active,slot;
 function report(message){
+ keyStrip.hidden=gesture.getAttribute('aria-pressed')==='true';
  handStatus.textContent=message;hint.textContent=message;
 }
 function stopCamera(message=''){
@@ -842,14 +885,8 @@ gesture.onclick=async()=>{
    if(token!==request){model.close();return}
    detector=model;
   }
-  report(gestureTarget?guide:guide+tr(
-   ' · Bring thumb and index close to aim · Pinch and release to select · Hold 1.1 s to open',
-   ' · Pouce et index proches pour viser · Pincer puis relâcher pour sélectionner · Maintenir 1,1 s pour ouvrir',
-   ' · قرّب الإبهام والسبابة للتصويب · اضغط بهما ثم أفلت للاختيار · استمر ١٫١ ثانية للفتح'));
-  for(const container of [handStatus,hint]){
-   const key=document.createElement('span');key.setAttribute('aria-hidden','true');
-   key.textContent='☝︎  ·  ✋︎  ·  ✌︎  ·  ✊︎  ';container.prepend(key);
-  }
+  report(guide);
+  if(!gestureTarget)showCommands();
   timer=setInterval(analyze,70);
  }catch(err){if(token===request)console.warn(err);if(token===request)stopCamera(tr('Tracking unavailable. Use the mouse or keyboard.','Suivi indisponible. Utilisez la souris ou le clavier.','الكاميرا غير متاحة. استخدم الفأرة أو لوحة المفاتيح.'))}
 };
@@ -897,7 +934,7 @@ const tourSteps=[
 const tourEl=document.createElement('div');tourEl.className='atlas-tour';tourEl.hidden=true;
 top.after(tourEl);
 const tourStart=button(top,tr('Guided tour','Visite guidée','جولة إرشادية'),()=>tourIndex<0?showTour(0):endTour());
-tourStart.className='tour-start';top.insertBefore(tourStart,gesture);
+tourStart.className='tour-start';controls.prepend(tourStart);
 const selectFamily=document.createElement('select');
 selectFamily.className='atlas-family';selectFamily.setAttribute('aria-label',tr('Filter topics','Filtrer les thèmes','تصفية المواضيع'));
 filters.forEach((b,i)=>selectFamily.add(new Option(i?b.textContent:tr('All topics','Tous les thèmes','كل المواضيع'),i-1)));
