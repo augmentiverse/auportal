@@ -110,7 +110,10 @@
 .cosmos .orbit{inset:0 0 75px}
 .cosmos .sat{bottom:6px;width:22%}
 .cosmos .sat model-viewer{height:clamp(90px,8.6vw,146px)}
-.sky-tip{position:absolute;z-index:4;pointer-events:none;color:#fff;background:#041226ed;border:1px solid #53d6ce;padding:10px 14px;max-width:min(255px,90%);border-radius:12px;font-size:14px;line-height:1.45}
+.sky-tip{position:absolute;z-index:4;pointer-events:none;color:#d3e2ef;background:rgba(4,18,38,.87);border:0;padding:6px 9px;max-width:min(232px,90%);border-radius:6px;font-size:12px;font-weight:400;line-height:1.4;overflow-wrap:anywhere;box-shadow:0 2px 8px #02091630}
+.sky-tip:not([hidden]){animation:sky-tip-in .14s ease-out .32s backwards}
+@keyframes sky-tip-in{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.sky-tip:not([hidden]){animation:none}}
 .sky-tip:lang(ar){direction:rtl}
 .cross-links{display:flex;flex-wrap:wrap;gap:6px;max-height:185px;overflow:auto;margin-top:18px}
 .cross-links strong{width:100%;color:#bcd3ee;font-size:14px}
