@@ -422,27 +422,31 @@ function render(){
   const p=project([u,v*.43+y*.24-.27*u,v]);
   dot(p.x,p.y,.24+d*.56,d>.68?'#55d5ed':'#9285ff',.1+.32*d);
  }
+ // Preview a neighbourhood without changing the article, history or zoom target.
+ const active=hover>=0?hover:selected;
+ const focus=graph[active],p=points[active];
+ const accent='#ffcf69',mint='#81ffe0';
+ const linked=id=>focus.near.has(id)&&(filter<0||graph[id].f===filter||id===0);
  ctx.lineWidth=.6;
  for(const [i,k] of edges){
-  if(i===selected||k===selected)continue;
+  if(i===active||k===active)continue;
   if(filter>=0&&(graph[i].f!==filter||graph[k].f!==filter))continue;
   line(points[i],points[k],graph[k].color,i<343&&Math.floor(i/7)===Math.floor(k/7)?.19:.07);
  }
- const focus=graph[selected],p=points[selected];
- ctx.lineWidth=1.25;
+ ctx.lineWidth=.85;
  for(const k of focus.near){
-  if(filter>=0&&graph[k].f!==filter&&k!==0)continue;
+  if(!linked(k))continue;
   const target=points[k],t=(phase*.47+k*.27)%1;
-  line(p,target,graph[k].color,.7);
-  dot(p.x+(target.x-p.x)*t,p.y+(target.y-p.y)*t,2,graph[k].color);
+  line(p,target,mint,.82);
+  dot(p.x+(target.x-p.x)*t,p.y+(target.y-p.y)*t,1.6,mint);
  }
  for(const n of graph){
   const {id,color}=n,{x,y,k}=points[id];
-  const bright=id===selected||id===hover||focus.near.has(id),fade=filter>=0&&filter!==n.f&&id!==0&&id!==hover;
-  const r=(bright?4.7:important.has(id)?3.5:2.05)*k*Math.min(1.5,zoom**.28);
-  if(!fade&&(bright||important.has(id)))glow(x,y,r*4,color,bright?.52:.23);
-  dot(x,y,r,color,fade?.14:bright?1:.82);
-  if(bright)dot(x,y,2,'#fff');
+  if(id===active||linked(id))continue;
+  const fade=filter>=0&&filter!==n.f&&id!==0;
+  const r=(important.has(id)?3.5:2.05)*k*Math.min(1.5,zoom**.28);
+  if(!fade&&important.has(id))glow(x,y,r*4,color,.15);
+  dot(x,y,r,color,fade?.12:.53);
  }
  const radius=Math.min(rx,ry)*.17;
  glow(cx,cy,radius*1.55,'#00acbe',.44);
@@ -452,34 +456,56 @@ function render(){
  }
  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.lineWidth=1;
  rects=[];
- const order=new Set([0,selected,...focus.near,...prior]);
+ // Draw highlights last so overlapping points cannot wash out their colours.
+ for(const id of [...focus.near,active]){
+  const primary=id===active;
+  if(!primary&&!linked(id))continue;
+  const {x,y}=points[id],color=primary?accent:mint,r=primary?7:4.7;
+  glow(x,y,r*4,color,.55);
+  dot(x,y,r,color);
+  dot(x,y,2,'#fff');
+  if(primary){
+   ctx.strokeStyle=accent;ctx.lineWidth=2;
+   ctx.beginPath();ctx.arc(x,y,hover<0?12:10,0,TAU);ctx.stroke();
+  }
+ }
+ ctx.lineWidth=1;
+ const order=new Set([active,...focus.near,0,...prior]);
  const limit=Math.floor((w<470?8:Math.min(23,w/39))*Math.pow(zoom,.75));
  for(const id of order){
   const n=graph[id],point=points[id],{x,y}=point;
   if(x<0||y<0||x>w||y>h)continue;
-  const primary=id===0||id===selected,near=focus.near.has(id);
-  if(filter>=0&&n.f!==filter&&!primary)continue;
+  const primary=id===active,near=linked(id);
+  if(filter>=0&&n.f!==filter&&!primary&&id!==0)continue;
   if(!primary&&!near&&(rects.length>=limit||(filter>=0&&n.f!==filter)))continue;
   if(!primary&&!near&&zoom<1.35&&filter<0&&!important.has(id))continue;
-  const size=id===0?(w<480?12:14):primary||near?12:w<480?10:11;
+  const size=primary?(w<480?13:15):near?12:w<480?10:11;
   const name=id===0?homeName:n.name;
-  ctx.font=(primary?'500 ':'400 ')+size+'px ui-monospace,Consolas,monospace';
+  ctx.font=(primary?'700 ':near?'600 ':'400 ')+size+'px ui-monospace,Consolas,monospace';
   const width=Math.min(w-6,ctx.measureText(name).width+16),height=size+12;
   const left=clamp(x-width/2,2,w-width-2);
-  for(const off of id===0?[-height/2]:[-height-7,7,-height*2-9,height+9]){
+  const gap=primary?15:7;
+  const offsets=[-height-gap,gap,-height*2-9,height+9];
+  if(primary&&hoverBox?.id===hover)offsets.unshift(clamp(hoverBox.top,0,h-height)-y);
+  for(const off of offsets){
    const top=y+off;
    if(top<0||top+height>h)continue;
    if(rects.some(b=>left<b.right+3&&left+width>b.left-3&&top<b.bottom+3&&top+height>b.top-3))continue;
    rects.push({id,left,right:left+width,top,bottom:top+height});
-   if(Math.abs(off)>height+8)line(point,{x,y:top+height/2},n.color,.55);
+   if(off===-height*2-9||off===height+9)line(point,{x,y:top+height/2},near?mint:n.color,.55);
    ctx.save();
    ctx.globalAlpha=1;
    ctx.textAlign='center';ctx.textBaseline='middle';
    const labelX=left+width/2,labelY=top+height/2;
+   if(primary||near){
+    ctx.beginPath();ctx.roundRect(left,top,width,height,7);
+    ctx.fillStyle=primary?accent:'#063437';ctx.fill();
+    ctx.strokeStyle=primary?'#fff1c3':mint;ctx.lineWidth=1;ctx.stroke();
+   }
    ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle='rgba(2,14,32,.85)';
    ctx.shadowColor='#020e20';ctx.shadowBlur=4;
-   ctx.strokeText(name,labelX,labelY,width-10);
-   ctx.fillStyle=primary?'#b8ffeb':near?n.color:'#d8eaff';
+   if(primary)ctx.shadowBlur=0;else ctx.strokeText(name,labelX,labelY,width-10);
+   ctx.fillStyle=primary?'#201607':near?mint:'#b3c9df';
    ctx.fillText(name,labelX,labelY,width-10);
    ctx.restore();
    break;
@@ -494,16 +520,24 @@ function hit(e){
  points.forEach((p,id)=>{const d=Math.hypot(p.x-x,p.y-y);if(d<distance){best=id;distance=d}});
  return best;
 }
-function hideTip(){hover=-1;tooltip.hidden=true;dirty=true}
+// Keep the original hit area while priority labels are repositioned.
+let hoverBox=null;
+function hideTip(){hoverBox=null;hover=-1;tooltip.hidden=true;dirty=true}
 stage.addEventListener('pointerleave',hideTip);
-stage.addEventListener('pointerdown',hideTip);
+stage.addEventListener('pointerdown',()=>{tooltip.hidden=true});
 stage.addEventListener('pointermove',e=>{
  if(e.buttons||e.pointerType==='touch')return;
+ if(hover>=0&&hoverBox){
+  const bounds=canvas.getBoundingClientRect(),x=e.clientX-bounds.left,y=e.clientY-bounds.top;
+  if(x>=hoverBox.left&&x<=hoverBox.right&&y>=hoverBox.top&&y<=hoverBox.bottom)return;
+ }
  const id=hit(e);if(id===hover)return;hideTip();stage.style.cursor=id<0?'grab':'pointer';
  if(id<0)return;
+ const bounds=canvas.getBoundingClientRect(),x=e.clientX-bounds.left,y=e.clientY-bounds.top;
+ hoverBox=rects.find(b=>b.id===id&&x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom);
  hover=id;const n=graph[id];tooltip.textContent=details(n)[0].endsWith('›  '+n.name)?details(n)[0]:n.name+' · '+details(n)[0];tooltip.hidden=false;
  tooltip.style.left=clamp(points[id].x+10,4,w-tooltip.offsetWidth-4)+'px';
- tooltip.style.top=clamp(points[id].y+20,4,h-tooltip.offsetHeight-4)+'px';
+ tooltip.style.top=clamp(points[id].y+(points[id].y>h/2?-tooltip.offsetHeight-55:55),4,h-tooltip.offsetHeight-4)+'px';
 });
 const mobileLabel=document.createElement('a');
 mobileLabel.className='selection-mobile';universe.append(mobileLabel);
@@ -512,7 +546,7 @@ function readoutMobile(id){
 }
 readoutMobile(selected);
 let lastHit=-1;
-stage.onclick=e=>{const id=e.detail===2?lastHit:hit(e);lastHit=id;if(id>=0){hideTip();pick(id);if(innerWidth<951)readoutMobile(id)}};
+stage.onclick=e=>{const id=e.detail===2?lastHit:hover>=0&&e.pointerType!=='touch'?hover:hit(e);lastHit=id;if(id>=0){hideTip();pick(id);if(innerWidth<951)readoutMobile(id)}};
 
 stage.ondblclick=e=>{const id=lastHit;if(id>=0)location.href=detailURL(graph[id])};
 let last=0;
@@ -526,6 +560,7 @@ function tick(now){
 }
 tick(0);
 function move(dx,dy,pan=false,factor=1){
+ if(hover>=0)hideTip();
  if(pan){panX=clamp(panX+dx/w,-zoom*.5,zoom*.5);panY=clamp(panY+dy/h,-zoom*.5,zoom*.5)}
  else{yaw+=dx*.008;pitch+=dy*.008}
  if(factor!==1){
@@ -562,6 +597,7 @@ stage.onpointermove=e=>{
  const old=touches.get(e.pointerId);if(!old)return;
  const x=e.clientX,y=e.clientY,dx=x-old[0],dy=y-old[1];
  if(!moved&&Math.hypot(dx,dy)<3)return;
+ if(!moved)hideTip();
  moved=true;
  const other=[...touches].find(([id])=>id!==e.pointerId)?.[1];
  if(other){
@@ -803,3 +839,4 @@ function endTour(focus=false){
 }
 endTour();
 panel.addEventListener('keydown',e=>{if(e.key==='Escape'&&tourIndex>=0)endTour(true)});
+
