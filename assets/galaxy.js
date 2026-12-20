@@ -422,31 +422,27 @@ function render(){
   const p=project([u,v*.43+y*.24-.27*u,v]);
   dot(p.x,p.y,.24+d*.56,d>.68?'#55d5ed':'#9285ff',.1+.32*d);
  }
- // Preview a neighbourhood without changing the article, history or zoom target.
- const active=hover>=0?hover:selected;
- const focus=graph[active],p=points[active];
- const accent='#ffcf69',mint='#81ffe0';
- const linked=id=>focus.near.has(id)&&(filter<0||graph[id].f===filter||id===0);
  ctx.lineWidth=.6;
  for(const [i,k] of edges){
-  if(i===active||k===active)continue;
+  if(i===selected||k===selected)continue;
   if(filter>=0&&(graph[i].f!==filter||graph[k].f!==filter))continue;
   line(points[i],points[k],graph[k].color,i<343&&Math.floor(i/7)===Math.floor(k/7)?.19:.07);
  }
- ctx.lineWidth=.85;
+ const focus=graph[selected],p=points[selected];
+ ctx.lineWidth=1.25;
  for(const k of focus.near){
-  if(!linked(k))continue;
+  if(filter>=0&&graph[k].f!==filter&&k!==0)continue;
   const target=points[k],t=(phase*.47+k*.27)%1;
-  line(p,target,mint,.82);
-  dot(p.x+(target.x-p.x)*t,p.y+(target.y-p.y)*t,1.6,mint);
+  line(p,target,graph[k].color,.7);
+  dot(p.x+(target.x-p.x)*t,p.y+(target.y-p.y)*t,2,graph[k].color);
  }
  for(const n of graph){
   const {id,color}=n,{x,y,k}=points[id];
-  if(id===active||linked(id))continue;
-  const fade=filter>=0&&filter!==n.f&&id!==0;
-  const r=(important.has(id)?3.5:2.05)*k*Math.min(1.5,zoom**.28);
-  if(!fade&&important.has(id))glow(x,y,r*4,color,.15);
-  dot(x,y,r,color,fade?.12:.53);
+  const bright=id===selected||id===hover||focus.near.has(id),fade=filter>=0&&filter!==n.f&&id!==0&&id!==hover;
+  const r=(bright?4.7:important.has(id)?3.5:2.05)*k*Math.min(1.5,zoom**.28);
+  if(!fade&&(bright||important.has(id)))glow(x,y,r*4,color,bright?.52:.23);
+  dot(x,y,r,color,fade?.14:bright?1:.82);
+  if(bright)dot(x,y,2,'#fff');
  }
  const radius=Math.min(rx,ry)*.17;
  glow(cx,cy,radius*1.55,'#00acbe',.44);
@@ -456,56 +452,39 @@ function render(){
  }
  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.lineWidth=1;
  rects=[];
- // Draw highlights last so overlapping points cannot wash out their colours.
- for(const id of [...focus.near,active]){
-  const primary=id===active;
-  if(!primary&&!linked(id))continue;
-  const {x,y}=points[id],color=primary?accent:mint,r=primary?7:4.7;
-  glow(x,y,r*4,color,.55);
-  dot(x,y,r,color);
-  dot(x,y,2,'#fff');
-  if(primary){
-   ctx.strokeStyle=accent;ctx.lineWidth=2;
-   ctx.beginPath();ctx.arc(x,y,hover<0?12:10,0,TAU);ctx.stroke();
-  }
- }
- ctx.lineWidth=1;
- const order=new Set([active,...focus.near,0,...prior]);
+ // Preview labels only. Keep the published node and edge rendering.
+ const labelFocus=hover>=0?hover:selected;
+ const neighbours=graph[labelFocus].near;
+ const order=new Set([0,labelFocus,...neighbours,...prior]);
  const limit=Math.floor((w<470?8:Math.min(23,w/39))*Math.pow(zoom,.75));
  for(const id of order){
   const n=graph[id],point=points[id],{x,y}=point;
   if(x<0||y<0||x>w||y>h)continue;
-  const primary=id===active,near=linked(id);
-  if(filter>=0&&n.f!==filter&&!primary&&id!==0)continue;
+  const primary=id===0||id===labelFocus,near=neighbours.has(id);
+  if(filter>=0&&n.f!==filter&&!primary)continue;
   if(!primary&&!near&&(rects.length>=limit||(filter>=0&&n.f!==filter)))continue;
   if(!primary&&!near&&zoom<1.35&&filter<0&&!important.has(id))continue;
-  const size=primary?(w<480?13:15):near?12:w<480?10:11;
+  const size=id===0?(w<480?12:14):primary||near?12:w<480?10:11;
   const name=id===0?homeName:n.name;
-  ctx.font=(primary?'700 ':near?'600 ':'400 ')+size+'px ui-monospace,Consolas,monospace';
+  ctx.font=(primary?'500 ':'400 ')+size+'px ui-monospace,Consolas,monospace';
   const width=Math.min(w-6,ctx.measureText(name).width+16),height=size+12;
   const left=clamp(x-width/2,2,w-width-2);
-  const gap=primary?15:7;
-  const offsets=[-height-gap,gap,-height*2-9,height+9];
-  if(primary&&hoverBox?.id===hover)offsets.unshift(clamp(hoverBox.top,0,h-height)-y);
+  const offsets=id===0?[-height/2]:[-height-7,7,-height*2-9,height+9];
+  if(id===hover&&hoverBox?.id===id)offsets.unshift(clamp(hoverBox.top,0,h-height)-y);
   for(const off of offsets){
    const top=y+off;
    if(top<0||top+height>h)continue;
    if(rects.some(b=>left<b.right+3&&left+width>b.left-3&&top<b.bottom+3&&top+height>b.top-3))continue;
    rects.push({id,left,right:left+width,top,bottom:top+height});
-   if(off===-height*2-9||off===height+9)line(point,{x,y:top+height/2},near?mint:n.color,.55);
+   if(Math.abs(off)>height+8)line(point,{x,y:top+height/2},n.color,.55);
    ctx.save();
    ctx.globalAlpha=1;
    ctx.textAlign='center';ctx.textBaseline='middle';
    const labelX=left+width/2,labelY=top+height/2;
-   if(primary||near){
-    ctx.beginPath();ctx.roundRect(left,top,width,height,7);
-    ctx.fillStyle=primary?accent:'#063437';ctx.fill();
-    ctx.strokeStyle=primary?'#fff1c3':mint;ctx.lineWidth=1;ctx.stroke();
-   }
    ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle='rgba(2,14,32,.85)';
    ctx.shadowColor='#020e20';ctx.shadowBlur=4;
-   if(primary)ctx.shadowBlur=0;else ctx.strokeText(name,labelX,labelY,width-10);
-   ctx.fillStyle=primary?'#201607':near?mint:'#b3c9df';
+   ctx.strokeText(name,labelX,labelY,width-10);
+   ctx.fillStyle=id===labelFocus?'#ffe08a':near?'#7df4ff':id===0?'#b8ffeb':'#d8eaff';
    ctx.fillText(name,labelX,labelY,width-10);
    ctx.restore();
    break;
