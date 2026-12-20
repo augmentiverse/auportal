@@ -240,6 +240,90 @@ const summary=document.createElement('summary');directory.append(summary);story.
 const list=document.createElement('div');directory.append(list);
 const links=document.createElement('div');links.className='cross-links';more.after(links);
 const tooltip=document.createElement('div');tooltip.className='sky-tip';tooltip.hidden=true;stage.append(tooltip);
+// Same one-hand pointing pose and pinch thresholds as SCOLAR·IA.
+let handCursor=null;
+function clearHandCursor(){
+ if(!handCursor)return;
+ handCursor=null;
+ hideTip();
+}
+function drawHandCursor(){
+ const {x,y,id,since,now}=handCursor;
+ const box=rects.find(b=>b.id===id);
+ const cx=box?(box.left>23?box.left-9:box.right+9):x;
+ const cy=box?(box.top+box.bottom)/2:y;
+ ctx.save();
+ ctx.globalAlpha=1;
+ ctx.lineWidth=2;
+ ctx.strokeStyle=box?'#ffe08a':'#7df4ff';
+ ctx.shadowColor='#021628';ctx.shadowBlur=4;
+ ctx.beginPath();ctx.arc(cx,cy,6,0,TAU);ctx.stroke();
+ dot(cx,cy,2,ctx.strokeStyle);
+ if(box&&since!=null){
+  ctx.strokeStyle='#7df4ff';
+  ctx.beginPath();ctx.arc(cx,cy,10,-TAU/4,TAU*(Math.min(1,(now-since)/1100)-.25));ctx.stroke();
+ }
+ ctx.restore();
+}
+function pointAtConcept(p,now){
+ if(handCursor&&now-handCursor.now>400)clearHandCursor();
+ if(!p||p.length<21||!visible||gestureTarget||!w||!h){clearHandCursor();return false}
+ const aspect=video.videoWidth/video.videoHeight||1;
+ const distance=(a,b)=>Math.hypot((p[a].x-p[b].x)*aspect,p[a].y-p[b].y);
+ const size=Math.max(distance(5,17),distance(0,9));
+ const gap=distance(4,8)/size;
+ if(size<.045||[12,16,20].filter(i=>distance(i,0)>1.14*distance(i-2,0)).length<2||
+    (gap>.85&&handCursor?.since==null)){
+  clearHandCursor();return false;
+ }
+ const x=clamp((.85-p[8].x)/.7,0,1),y=clamp((p[8].y-.13)/.64,0,1);
+ if(!handCursor){
+  hideTip();
+  handCursor={x:x*w,y:y*h,id:-1,armed:false,since:null};
+ }
+ const c=handCursor;
+ c.now=now;dirty=true;
+ const jump=Math.hypot(x-c.x/w,y-c.y/h);
+ const weight=jump>.14?1:jump>.035?.56:.28;
+ if(jump>.004){c.x+=(x*w-c.x)*weight;c.y+=(y*h-c.y)*weight}
+ if(c.since!=null){
+  // Keep the original label locked through closure and release.
+  if(Math.hypot(x-c.startX,y-c.startY)>.14||!rects.some(b=>b.id===c.id)){
+   c.since=null;c.armed=false;return true;
+  }
+  const duration=now-c.since;
+  if(gap>=.37||duration>=1100){
+   c.since=null;c.armed=false;
+   if(duration>=105){
+    pick(c.id);
+    if(duration>=1100){
+     const url=detailURL(graph[c.id]);
+     stopCamera();location.href=url;
+    }
+   }
+  }
+  return true;
+ }
+ if(gap>=.37)c.armed=true;
+ if(gap<=.22&&c.armed){
+  c.armed=false;
+  if(c.id>=0){c.since=now;c.startX=x;c.startY=y}
+  return true;
+ }
+ // Only visible names are selectable. A small margin stabilizes the aim.
+ let best=19,next=-1;
+ for(const b of rects){
+  const dx=Math.max(0,b.left-c.x,c.x-b.right);
+  const score=Math.hypot(dx,c.y-(b.top+b.bottom)/2)-(b.id===c.id?4:0);
+  if(score<best){best=score;next=b.id}
+ }
+ c.id=next;
+ if(hover!==next){
+  hideTip();hover=next;hoverBox=rects.find(b=>b.id===next);
+ }
+ return true;
+}
+
 let tourIndex=-1;const filters=[];let filter=-1,hover=-1,points=[],rects=[],focusX=0,focusY=0;
 const main=[0,56,1,98,70,203,196,210,348,347,308,49,245,315,294,147,345,252,84,217,21,55,343,259,238,349,246,105,189,28,42,44,46];
 const important=new Set(main);
@@ -299,6 +383,7 @@ function details(n){
  return [text||definitions[id]||[families[n.f],topic,n.name].join('  ›  '),page];
 }
 function applyFilter(f){
+ clearHandCursor();
  const menu=top.querySelector('.atlas-family');if(menu)menu.value=String(f);
  filter=f;dirty=true;hover=-1;tooltip.hidden=true;
  filters.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===f+1)));
@@ -381,6 +466,7 @@ function network(){if(location.hash==='#network'||location.hash==='#knowledge')$
 network();window.addEventListener('hashchange',network);
 $('.sky-action').onclick=()=>$('#network').open=true;
 function resize(){
+ clearHandCursor();
  w=stage.clientWidth;h=stage.clientHeight;const dpr=Math.min(devicePixelRatio,2);
  canvas.width=w*dpr;canvas.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
  dirty=true;
@@ -490,6 +576,7 @@ function render(){
    break;
   }
  }
+ if(handCursor)drawHandCursor();
 }
 function hit(e){
  const bounds=canvas.getBoundingClientRect(),x=e.clientX-bounds.left,y=e.clientY-bounds.top;
@@ -553,6 +640,7 @@ function tick(now){
 }
 tick(0);
 function move(dx,dy,pan=false,factor=1){
+ clearHandCursor();
  if(hover>=0)hideTip();
  if(pan){panX=clamp(panX+dx/w,-zoom*.5,zoom*.5);panY=clamp(panY+dy/h,-zoom*.5,zoom*.5)}
  else{yaw+=dx*.008;pitch+=dy*.008}
@@ -632,7 +720,7 @@ function report(message){
  handStatus.textContent=message;hint.textContent=message;
 }
 function stopCamera(message=''){
- request++;clearInterval(timer);gestureTarget=0;syncDevices();
+ clearHandCursor();request++;clearInterval(timer);gestureTarget=0;syncDevices();
  stream?.getTracks().forEach(track=>track.stop());
  stream=null;video.srcObject=null;anchor=null;lastFrame=null;
  gestureLabel.textContent=startText;gesture.setAttribute('aria-pressed','false');
@@ -641,7 +729,7 @@ function stopCamera(message=''){
 function openDevice(viewer){
  if(active===viewer)return;
  if(studio.open)studio.close();
- active=viewer;
+ clearHandCursor();active=viewer;
  if(viewer.dataset.full&&viewer.getAttribute('src')!==viewer.dataset.full){
   viewer.addEventListener('load',()=>{if(active===viewer)centerDevice()},{once:true});
   viewer.src=viewer.dataset.full;
@@ -679,7 +767,8 @@ button(tools,'+',()=>adjust(active,'zoom',0,-.08)).title=bar[1].title;
 button(tools,bar[2].title,centerDevice);
 button(tools,tr('Close','Fermer','إغلاق'),closeDevice);
 function trackHand(p){
- if(!p){anchor=null;return}
+ if(pointAtConcept(p,performance.now())){anchor=null;return}
+ if(!p||p.length<21||!visible&&!gestureTarget){anchor=null;return}
  const dist=(a,b)=>Math.hypot(p[a].x-p[b].x,p[a].y-p[b].y);
  const [index,middle,ring,little]=[8,12,16,20].map(i=>dist(i,0)>dist(i-2,0)*1.16);
  const mode=index&&middle&&ring&&little?'pan':index&&!ring&&!little?(middle?'zoom':'rotate'):null;
@@ -753,7 +842,10 @@ gesture.onclick=async()=>{
    if(token!==request){model.close();return}
    detector=model;
   }
-  report(guide);
+  report(gestureTarget?guide:guide+tr(
+   ' · Bring thumb and index close to aim · Pinch and release to select · Hold 1.1 s to open',
+   ' · Pouce et index proches pour viser · Pincer puis relâcher pour sélectionner · Maintenir 1,1 s pour ouvrir',
+   ' · قرّب الإبهام والسبابة للتصويب · اضغط بهما ثم أفلت للاختيار · استمر ١٫١ ثانية للفتح'));
   for(const container of [handStatus,hint]){
    const key=document.createElement('span');key.setAttribute('aria-hidden','true');
    key.textContent='☝︎  ·  ✋︎  ·  ✌︎  ·  ✊︎  ';container.prepend(key);
