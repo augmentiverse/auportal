@@ -257,7 +257,7 @@ function drawHandCursor(){
  ctx.save();
  ctx.globalAlpha=1;
  ctx.lineWidth=2;
- ctx.strokeStyle=box?'#ffe08a':'#7df4ff';
+ ctx.strokeStyle=box?relationColors[0]:relationColors[1];
  ctx.shadowColor='#021628';ctx.shadowBlur=4;
  ctx.beginPath();ctx.arc(cx,cy,6,0,TAU);ctx.stroke();
  dot(cx,cy,2,ctx.strokeStyle);
@@ -492,6 +492,31 @@ function line(a,b,color,alpha){
 }
 const edges=graph.flatMap(n=>[...n.near].filter(k=>k>n.id).map(k=>[n.id,k]));
 const prior=[...new Set([...main,...graph.map(n=>n.id)])];
+// Distances are measured along visible links, independently of the camera.
+const relationColors=['#fff28c','#92ffda','#e4c2ff'];
+let lastNetwork;
+function networkFor(rootId,family){
+ if(lastNetwork?.rootId===rootId&&lastNetwork.family===family)return lastNetwork;
+ const visibleId=id=>family<0||id===0||id===rootId||graph[id].f===family;
+ const depth=new Int8Array(graph.length).fill(-1);
+ const levels=[[rootId],[],[]];
+ depth[rootId]=0;
+ for(let step=1;step<=2;step++){
+  for(const id of levels[step-1])for(const k of graph[id].near){
+   if(depth[k]!==-1||!visibleId(k))continue;
+   depth[k]=step;levels[step].push(k);
+  }
+ }
+ const links=[[],[],[],[]];
+ for(const edge of edges){
+  const [a,b]=edge;
+  if(!visibleId(a)||!visibleId(b))continue;
+  const low=Math.min(depth[a],depth[b]),high=Math.max(depth[a],depth[b]);
+  // Background, secondary cross-links, second hop, immediate neighbours.
+  links[low<0?0:low===0?3:low===high?1:2].push(edge);
+ }
+ return lastNetwork={rootId,family,depth,levels,links};
+}
 function render(){
  ctx.clearRect(0,0,w,h);
  const cx=w*(.5+panX),cy=h*(.49+panY),rx=w*.46*zoom,ry=h*.45*zoom;
@@ -510,28 +535,32 @@ function render(){
   const p=project([u,v*.43+y*.24-.27*u,v]);
   dot(p.x,p.y,.24+d*.56,d>.68?'#55d5ed':'#9285ff',.1+.32*d);
  }
+ const labelFocus=hover>=0?hover:selected;
+ const {depth,levels,links}=networkFor(labelFocus,filter);
+ // Composite normally to keep dense crossings from turning white.
+ ctx.globalCompositeOperation='source-over';
+ ctx.lineWidth=.5;
+ for(const [i,k] of links[0])line(points[i],points[k],graph[k].color,.11);
  ctx.lineWidth=.6;
- for(const [i,k] of edges){
-  if(i===selected||k===selected)continue;
-  if(filter>=0&&(graph[i].f!==filter||graph[k].f!==filter))continue;
-  line(points[i],points[k],graph[k].color,i<343&&Math.floor(i/7)===Math.floor(k/7)?.19:.07);
- }
- const focus=graph[selected],p=points[selected];
- ctx.lineWidth=1.25;
- for(const k of focus.near){
-  if(filter>=0&&graph[k].f!==filter&&k!==0)continue;
+ for(const [i,k] of links[1])line(points[i],points[k],relationColors[depth[i]],.36);
+ ctx.lineWidth=.7;
+ for(const [i,k] of links[2])line(points[i],points[k],relationColors[2],.56);
+ ctx.lineWidth=.95;
+ const p=points[labelFocus];
+ for(const k of levels[1]){
   const target=points[k],t=(phase*.47+k*.27)%1;
-  line(p,target,graph[k].color,.7);
-  dot(p.x+(target.x-p.x)*t,p.y+(target.y-p.y)*t,2,graph[k].color);
+  line(p,target,relationColors[1],.88);
+  dot(p.x+(target.x-p.x)*t,p.y+(target.y-p.y)*t,1.55,'#e1fff5');
  }
- for(const n of graph){
-  const {id,color}=n,{x,y,k}=points[id];
-  const bright=id===selected||id===hover||focus.near.has(id),fade=filter>=0&&filter!==n.f&&id!==0&&id!==hover;
-  const r=(bright?4.7:important.has(id)?3.5:2.05)*k*Math.min(1.5,zoom**.28);
-  if(!fade&&(bright||important.has(id)))glow(x,y,r*4,color,bright?.52:.23);
-  dot(x,y,r,color,fade?.14:bright?1:.82);
-  if(bright)dot(x,y,2,'#fff');
+ const scale=Math.min(1.5,zoom**.28);
+ for(const {id,color,f} of graph){
+  if(depth[id]>=0)continue;
+  const {x,y,k}=points[id],fade=filter>=0&&f!==filter&&id!==0;
+  const r=(important.has(id)?3.5:2.05)*k*scale;
+  if(!fade&&important.has(id))glow(x,y,r*4,color,.17);
+  dot(x,y,r,color,fade?.14:.63);
  }
+ ctx.globalCompositeOperation='lighter';
  const radius=Math.min(rx,ry)*.17;
  glow(cx,cy,radius*1.55,'#00acbe',.44);
  for(let n=0;n<6;n++){
@@ -539,32 +568,42 @@ function render(){
   ctx.ellipse(cx,cy,radius,radius*(.28+.11*S(phase+n)),n*.52+phase*.1,0,TAU);ctx.stroke();
  }
  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.lineWidth=1;
+ for(let step=2;step>=0;step--){
+  const color=relationColors[step];
+  for(const id of levels[step]){
+   const {x,y,k}=points[id],r=(step===0?5.8:step===1?4.5:3.1)*k*scale;
+   glow(x,y,r*4,color,step===0?.63:step===1?.42:.26);
+   dot(x,y,r,color);
+   dot(x,y,r*.36,'#fff');
+  }
+ }
  rects=[];
- // Preview labels only. Keep the published node and edge rendering.
- const labelFocus=hover>=0?hover:selected;
- const neighbours=graph[labelFocus].near;
- const order=new Set([0,labelFocus,...neighbours,...prior]);
+ const order=new Set([labelFocus,0,...levels[1],...levels[2],...prior]);
+ let secondaryLabels=0;
  const limit=Math.floor((w<470?8:Math.min(23,w/39))*Math.pow(zoom,.75));
  for(const id of order){
   const n=graph[id],point=points[id],{x,y}=point;
   if(x<0||y<0||x>w||y>h)continue;
-  const primary=id===0||id===labelFocus,near=neighbours.has(id);
+  const primary=id===0||id===labelFocus,near=depth[id]===1;
   if(filter>=0&&n.f!==filter&&!primary)continue;
-  if(!primary&&!near&&(rects.length>=limit||(filter>=0&&n.f!==filter)))continue;
-  if(!primary&&!near&&zoom<1.35&&filter<0&&!important.has(id))continue;
+  const secondary=depth[id]===2;
+  if(!primary&&!near&&rects.length>=limit&&!(secondary&&secondaryLabels<2))continue;
+  if(!primary&&!near&&zoom<1.35&&filter<0&&!important.has(id)&&!(secondary&&secondaryLabels<(w<470?3:6)))continue;
   const size=id===0?(w<480?12:14):primary||near?12:w<480?10:11;
   const name=id===0?homeName:n.name;
   ctx.font=(primary?'500 ':'400 ')+size+'px ui-monospace,Consolas,monospace';
   const width=Math.min(w-6,ctx.measureText(name).width+16),height=size+12;
   const left=clamp(x-width/2,2,w-width-2);
+  const ink=relationColors[depth[id]]||'#a6bbd1';
   const offsets=id===0?[-height/2]:[-height-7,7,-height*2-9,height+9];
   if(id===hover&&hoverBox?.id===id)offsets.unshift(clamp(hoverBox.top,0,h-height)-y);
   for(const off of offsets){
    const top=y+off;
    if(top<0||top+height>h)continue;
    if(rects.some(b=>left<b.right+3&&left+width>b.left-3&&top<b.bottom+3&&top+height>b.top-3))continue;
+   if(secondary)secondaryLabels++;
    rects.push({id,left,right:left+width,top,bottom:top+height});
-   if(Math.abs(off)>height+8)line(point,{x,y:top+height/2},n.color,.55);
+   if(Math.abs(off)>height+8)line(point,{x,y:top+height/2},ink,.55);
    ctx.save();
    ctx.globalAlpha=1;
    ctx.textAlign='center';ctx.textBaseline='middle';
@@ -572,7 +611,7 @@ function render(){
    ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle='rgba(2,14,32,.85)';
    ctx.shadowColor='#020e20';ctx.shadowBlur=4;
    ctx.strokeText(name,labelX,labelY,width-10);
-   ctx.fillStyle=id===labelFocus?'#ffe08a':near?'#7df4ff':id===0?'#b8ffeb':'#d8eaff';
+   ctx.fillStyle=ink;
    ctx.fillText(name,labelX,labelY,width-10);
    ctx.restore();
    break;
