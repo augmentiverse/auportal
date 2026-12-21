@@ -493,7 +493,7 @@ function line(a,b,color,alpha){
 const edges=graph.flatMap(n=>[...n.near].filter(k=>k>n.id).map(k=>[n.id,k]));
 const prior=[...new Set([...main,...graph.map(n=>n.id)])];
 // Distances are measured along visible links, independently of the camera.
-const relationColors=['#fff28c','#92ffda','#e4c2ff'];
+const relationColors=['#ffeb78','#83ffe0','#ebc6ff'];
 let lastNetwork;
 function networkFor(rootId,family){
  if(lastNetwork?.rootId===rootId&&lastNetwork.family===family)return lastNetwork;
@@ -541,15 +541,17 @@ function render(){
  ctx.globalCompositeOperation='source-over';
  ctx.lineWidth=.5;
  for(const [i,k] of links[0])line(points[i],points[k],graph[k].color,.11);
- ctx.lineWidth=.6;
- for(const [i,k] of links[1])line(points[i],points[k],relationColors[depth[i]],.36);
- ctx.lineWidth=.7;
- for(const [i,k] of links[2])line(points[i],points[k],relationColors[2],.56);
- ctx.lineWidth=.95;
+ ctx.lineWidth=.55;
+ for(const [i,k] of links[1])line(points[i],points[k],relationColors[depth[i]],.32);
+ ctx.setLineDash([3,4]);
+ ctx.lineWidth=.85;
+ for(const [i,k] of links[2])line(points[i],points[k],relationColors[2],.72);
+ ctx.setLineDash([]);
+ ctx.lineWidth=1;
  const p=points[labelFocus];
  for(const k of levels[1]){
   const target=points[k],t=(phase*.47+k*.27)%1;
-  line(p,target,relationColors[1],.88);
+  line(p,target,relationColors[1],.95);
   dot(p.x+(target.x-p.x)*t,p.y+(target.y-p.y)*t,1.55,'#e1fff5');
  }
  const scale=Math.min(1.5,zoom**.28);
@@ -558,7 +560,7 @@ function render(){
   const {x,y,k}=points[id],fade=filter>=0&&f!==filter&&id!==0;
   const r=(important.has(id)?3.5:2.05)*k*scale;
   if(!fade&&important.has(id))glow(x,y,r*4,color,.17);
-  dot(x,y,r,color,fade?.14:.63);
+  dot(x,y,r,color,fade?.12:.46);
  }
  ctx.globalCompositeOperation='lighter';
  const radius=Math.min(rx,ry)*.17;
@@ -575,6 +577,12 @@ function render(){
    glow(x,y,r*4,color,step===0?.63:step===1?.42:.26);
    dot(x,y,r,color);
    dot(x,y,r*.36,'#fff');
+   if(step===0){
+    ctx.save();
+    ctx.lineWidth=1.35;ctx.strokeStyle=color;
+    ctx.beginPath();ctx.arc(x,y,r+3,0,TAU);ctx.stroke();
+    ctx.restore();
+   }
   }
  }
  rects=[];
@@ -595,7 +603,10 @@ function render(){
   const width=Math.min(w-6,ctx.measureText(name).width+16),height=size+12;
   const left=clamp(x-width/2,2,w-width-2);
   const ink=relationColors[depth[id]]||'#a6bbd1';
-  const offsets=id===0?[-height/2]:[-height-7,7,-height*2-9,height+9];
+  const gap=id===labelFocus?12:7;
+  const offsets=[-height-gap,gap,-height*2-9,height+9];
+  if(id===0&&depth[id]<0)offsets.unshift(-height/2);
+  if(id===labelFocus)offsets.push(clamp(y-height/2,0,h-height)-y);
   if(id===hover&&hoverBox?.id===id)offsets.unshift(clamp(hoverBox.top,0,h-height)-y);
   for(const off of offsets){
    const top=y+off;
@@ -603,7 +614,7 @@ function render(){
    if(rects.some(b=>left<b.right+3&&left+width>b.left-3&&top<b.bottom+3&&top+height>b.top-3))continue;
    if(secondary)secondaryLabels++;
    rects.push({id,left,right:left+width,top,bottom:top+height});
-   if(Math.abs(off)>height+8)line(point,{x,y:top+height/2},ink,.55);
+   if(off===-height*2-9||off===height+9)line(point,{x,y:top+height/2},ink,.55);
    ctx.save();
    ctx.globalAlpha=1;
    ctx.textAlign='center';ctx.textBaseline='middle';
@@ -776,6 +787,19 @@ const handStatus=document.createElement('div');
 handStatus.className='hand-status';
 handStatus.setAttribute('role','status');
 keyStrip.after(handStatus);
+const relationKey=document.createElement('div');
+relationKey.className='relation-key';
+const relationNames=[
+ tr('Active concept','Concept actif','المفهوم النشط'),
+ tr('Strong · direct','Lien fort · direct','رابط قوي · مباشر'),
+ tr('Weak · one intermediary','Lien faible · un intermédiaire','رابط ضعيف · عبر وسيط')
+];
+relationNames.forEach((name,i)=>{
+ const item=document.createElement('span');
+ item.textContent=name;item.style.color=relationColors[i];
+ relationKey.append(item);
+});
+handStatus.after(relationKey);
 function showCommands(){
  const items=[
   ['☝︎',tr('Index · rotate','Index · tourner','السبابة · تدوير')],
