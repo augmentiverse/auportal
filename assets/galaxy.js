@@ -219,20 +219,47 @@ const top=document.createElement('div');top.className='sky-top';
 panel.prepend(top);
 const brand=document.createElement('strong');brand.textContent=tr('Spatial atlas','Atlas spatial','الأطلس المكاني')+'  ·  350';
 top.append(brand,finder);
-const toggle=button(top,tr('Full screen','Plein écran','ملء الشاشة'),async()=>{
- try{if(document.fullscreenElement)await document.exitFullscreen();else if(panel.requestFullscreen)await panel.requestFullscreen();else panel.classList.toggle('expanded')}
- catch{panel.classList.toggle('expanded')}
+const enterLabel=tr('Galaxy only · Full screen','Galaxie seule · Plein écran','المجرّة وحدها · ملء الشاشة');
+const exitLabel=tr('Exit full screen','Quitter le plein écran','الخروج من ملء الشاشة');
+const toggle=button(top,'⛶',async()=>{
+ if(isGalaxyFull())return leaveGalaxy();
+ try{
+  if(!panel.requestFullscreen)panel.classList.add('expanded');
+  else await panel.requestFullscreen();
+ }catch{panel.classList.add('expanded')}
  screenState();
 });
+toggle.title=enterLabel;
+toggle.setAttribute('aria-label',enterLabel);
+const exitGalaxy=button(panel,'✕',leaveGalaxy);
+exitGalaxy.className='galaxy-exit';
+exitGalaxy.title=exitLabel;
+exitGalaxy.setAttribute('aria-label',exitLabel);
+function isGalaxyFull(){
+ return document.fullscreenElement===panel||panel.classList.contains('expanded');
+}
+async function leaveGalaxy(){
+ panel.classList.remove('expanded');
+ if(document.fullscreenElement===panel)await document.exitFullscreen();
+ screenState();
+}
 function screenState(){
- const full=!!document.fullscreenElement||panel.classList.contains('expanded');
- toggle.textContent=full?'⤢':'⛶';
- toggle.title=full?tr('Exit','Quitter','خروج'):tr('Full screen','Plein écran','ملء الشاشة');
- toggle.setAttribute('aria-label',toggle.title);
+ const full=isGalaxyFull(),previous=toggle.getAttribute('aria-pressed')==='true';
  toggle.setAttribute('aria-pressed',String(full));
+ if(full===previous)return;
+ hideTip();clearHandCursor();
+ (full?stage:toggle).focus({preventScroll:true});
+ requestAnimationFrame(resize);
 }
 document.addEventListener('fullscreenchange',screenState);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!active){panel.classList.remove('expanded');screenState()}});
+document.addEventListener('keydown',e=>{
+ if(!isGalaxyFull())return;
+ if(e.key==='Escape'&&panel.classList.contains('expanded'))leaveGalaxy();
+ if(e.key==='Tab'){
+  e.preventDefault();
+  (document.activeElement===stage?exitGalaxy:stage).focus({preventScroll:true});
+ }
+});
 stars.forEach(s=>s.remove());sun.remove();
 const colors=[...hues,'#a1ec83'];
 families.push(tr('Tools','Outils','الأدوات'));
@@ -745,7 +772,7 @@ stage.onpointermove=e=>{
 };
 stage.onpointerup=stage.onpointercancel=e=>touches.delete(e.pointerId);
 stage.addEventListener('click',e=>{if(moved&&e.detail)e.stopImmediatePropagation()},true);
-stage.addEventListener('wheel',e=>{if(document.activeElement===stage||e.shiftKey||document.fullscreenElement===panel){e.preventDefault();move(0,0,false,Math.exp(-e.deltaY*.001))}},{passive:false});
+stage.addEventListener('wheel',e=>{if(document.activeElement===stage||e.shiftKey||isGalaxyFull()){e.preventDefault();move(0,0,false,Math.exp(-e.deltaY*.001))}},{passive:false});
 
 // Optional gesture control. Only low-resolution luminance differences are used.
 const gesture=$('#gesture'),speech=$('#speech'),signals=$('#signals');
