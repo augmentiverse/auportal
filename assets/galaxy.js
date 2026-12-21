@@ -30,7 +30,7 @@ const reduce=matchMedia('(prefers-reduced-motion:reduce)');
 let paused=reduce.matches;
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const satellites=Array.from(document.querySelectorAll('.sat model-viewer'));
-let gestureTarget=0;
+let gestureTarget=0,resetHeadPose=null;
 function syncDevices(){
  satellites.forEach((viewer,i)=>{
   viewer.toggleAttribute('auto-rotate',!paused&&!viewer.dataset.holo&&gestureTarget!==i+1);
@@ -423,7 +423,7 @@ function pick(id,center=false){
  for(const other of n.near){const b=button(links,graph[other].name,()=>pick(other,true));b.style.setProperty('--key',graph[other].color)}
  readout.replaceChildren();
  const a=document.createElement('a');a.href=root+'?notion='+(id+1)+'#atlas';a.textContent=tr('Direct link','Lien direct','رابط مباشر')+' · '+n.name;readout.append(a);
- if(center){yaw=pitch=panX=panY=0;zoom=1;tooltip.hidden=true;hover=-1}
+ if(center){resetHeadPose?.();yaw=pitch=panX=panY=0;zoom=1;tooltip.hidden=true;hover=-1}
 }
 function choose(i){pick(i,true)}
 function reset(){yaw=pitch=panX=panY=0;zoom=1;applyFilter(-1);pick(0,true)}
@@ -692,6 +692,7 @@ function tick(now){
 }
 tick(0);
 function move(dx,dy,pan=false,factor=1){
+ resetHeadPose?.();
  clearHandCursor();
  if(hover>=0)hideTip();
  if(pan){panX=clamp(panX+dx/w,-zoom*.5,zoom*.5);panY=clamp(panY+dy/h,-zoom*.5,zoom*.5)}
@@ -706,7 +707,10 @@ function move(dx,dy,pan=false,factor=1){
  dirty=true;
 }
 bar[0].onclick=()=>move(0,0,false,.85);bar[1].onclick=()=>move(0,0,false,1.18);
-bar[2].onclick=reset;bar[3].onclick=()=>motion(!paused);
+bar[2].onclick=()=>{
+ if(!resetHeadPose)return reset();
+ yaw=pitch=panX=panY=0;zoom=1;hideTip();resetHeadPose();
+};bar[3].onclick=()=>motion(!paused);
 bar[4].onclick=()=>{
  const hide=!$('.sat').hidden;all('.sat').forEach(s=>s.hidden=hide);
  bar[4].setAttribute('aria-pressed',String(hide));bar[4].title=hide?tr('Show devices','Afficher les appareils','إظهار الأجهزة'):tr('Hide devices','Masquer les appareils','إخفاء الأجهزة');bar[4].setAttribute('aria-label',bar[4].title);
@@ -1026,4 +1030,26 @@ endTour();
 panel.addEventListener('keydown',e=>{if(e.key==='Escape'&&tourIndex>=0)endTour(true)});
 
 
-import('./holo.js').then(({installHolo})=>installHolo({satellites,openDevice,studio,tools,stopInputs,syncDevices})).catch(e=>console.warn('Holo',e));
+// Track from the current view, including any manual pan and zoom.
+const atlasHolo={
+ controls,gesture,keyStrip,handStatus,stage,
+ setTracking(recalibrate){
+  resetHeadPose=recalibrate;
+  if(recalibrate){clearHandCursor();hideTip()}
+  keyStrip.hidden=!!recalibrate;
+ },
+ capture(){
+  const p=points[selected];
+  return {yaw,pitch,zoom,panX,panY,
+   ax:p&&w?clamp(p.x/w-.5,-.45,.45):0,
+   ay:p&&h?clamp(p.y/h-.49,-.44,.44):0};
+ },
+ update({origin,dx,dy,factor}){
+  const next=clamp(origin.zoom*factor,.8,7),ratio=next/origin.zoom;
+  yaw=origin.yaw+dx;pitch=origin.pitch+dy;zoom=next;
+  panX=clamp(origin.ax+(origin.panX-origin.ax)*ratio,-next*.5,next*.5);
+  panY=clamp(origin.ay+(origin.panY-origin.ay)*ratio,-next*.5,next*.5);
+  dirty=true;
+ }
+};
+import('./holo.js?v=atlas1').then(({installHolo})=>installHolo({atlasHolo,satellites,openDevice,studio,tools,stopInputs,syncDevices})).catch(e=>console.warn('Holo',e));
