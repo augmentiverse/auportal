@@ -852,18 +852,33 @@ panel.append(studio);
 const tools=document.createElement('div'),hint=document.createElement('div');
 studio.append(tools,hint);
 let active,slot;
+// Reuse the hand detector for the standalone 3D viewer, including comparison.
+const equipmentStage=$('.av-stage'),equipmentHand=$('#equipment-gesture'),equipmentStatus=$('#equipment-status');
+const equipmentName=equipmentHand.textContent;
+equipmentHand.innerHTML=handIcon;
+const equipmentLabel=document.createElement('span');
+equipmentLabel.textContent=equipmentName;
+equipmentHand.append(equipmentLabel);
+const equipmentMode=-1;
 function report(message){
+ if(gestureTarget===equipmentMode){equipmentStatus.textContent=message;return}
  keyStrip.hidden=gesture.getAttribute('aria-pressed')==='true';
  handStatus.textContent=message;hint.textContent=message;
 }
 function stopCamera(message=''){
+ const equipment=gestureTarget===equipmentMode;
  clearHandCursor();request++;clearInterval(timer);gestureTarget=0;syncDevices();
  stream?.getTracks().forEach(track=>track.stop());
  stream=null;video.srcObject=null;anchor=null;lastFrame=null;
+ if(equipment){
+  equipmentHand.setAttribute('aria-pressed','false');equipmentLabel.textContent=equipmentName;
+  equipmentStatus.textContent=message;return;
+ }
  gestureLabel.textContent=startText;gesture.setAttribute('aria-pressed','false');
  report(message);
 }
 function openDevice(viewer){
+ if(gestureTarget===equipmentMode)stopCamera();
  if(active===viewer)return;
  if(studio.open)studio.close();
  clearHandCursor();active=viewer;
@@ -917,7 +932,11 @@ function trackHand(p){
  if(d<.005)return;
  anchor={mode,x,y};
  if(d>.16)return;
- if(gestureTarget)adjust(satellites[gestureTarget-1],mode,dx*1.6,dy*1.6);
+ if(gestureTarget===equipmentMode){
+  for(const v of equipmentStage.querySelectorAll('model-viewer')){
+   if(!v.hidden&&v.loaded&&v.clientHeight>0)adjust(v,mode,dx*1.6,dy*1.6);
+  }
+ }else if(gestureTarget)adjust(satellites[gestureTarget-1],mode,dx*1.6,dy*1.6);
  else move(mode==='zoom'?0:dx*w*1.5,mode==='zoom'?0:dy*h*1.5,mode==='pan',mode==='zoom'?Math.exp(-dy*4):1);
 }
 function analyze(){
@@ -959,20 +978,27 @@ satellites.forEach((viewer,i)=>{
   adjust(viewer,'pan',e.key==='ArrowLeft'?-.04:e.key==='ArrowRight'?.04:0,e.key==='ArrowUp'?-.04:e.key==='ArrowDown'?.04:0);
  },true);
 });
-gesture.onclick=async()=>{
+equipmentHand.onclick=()=>startHands(true);
+gesture.onclick=()=>startHands(false);
+async function startHands(equipment){
  signals.textContent='';
  recognition?.abort();
- if(gesture.getAttribute('aria-pressed')==='true'){stopCamera();return}
+ const owner=equipment?equipmentHand:gesture;
+ if(owner.getAttribute('aria-pressed')==='true'){stopCamera();return}
+ if(equipment||gestureTarget===equipmentMode)stopCamera();
+ if(equipment)gestureTarget=equipmentMode;
+ equipmentStatus.textContent='';
  const token=++request;
- gesture.setAttribute('aria-pressed','true');
- gestureLabel.textContent=tr('Stop camera','Arrêter la caméra','إيقاف الكاميرا');
+ owner.setAttribute('aria-pressed','true');
+ const activeLabel=equipment?equipmentLabel:gestureLabel;
+ activeLabel.textContent=tr('Stop camera','Arrêter la caméra','إيقاف الكاميرا');
  report(tr('Allow camera access for local motion detection.','Autorisez la caméra pour détecter les mouvements localement.','اسمح بالكاميرا لرصد الحركة محلياً.'));
  try{
   const input=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640}},audio:false});
   if(token!==request){input.getTracks().forEach(t=>t.stop());return}
   stream=input;video.srcObject=input;await video.play();
   if(token!==request)return;
-  stream.getVideoTracks()[0].onended=()=>stopCamera();
+  stream.getVideoTracks()[0].onended=()=>{if(token===request)stopCamera()};
   report(tr('Loading hand tracking…','Chargement du suivi de la main…','تحميل تتبع اليد…'));
   if(!detector){
    const model=await loadHands();
@@ -994,7 +1020,7 @@ if(!speech.hidden&&Speech.available){
  Speech.available({langs:[tr('en-US','fr-FR','ar-SA')],processLocally:true}).then(state=>speech.hidden=state!=='available').catch(()=>{speech.hidden=true});
 }
 speech.onclick=()=>{
- if(stream||gesture.getAttribute('aria-pressed')==='true')stopCamera();
+ if(stream||gestureTarget===equipmentMode||gesture.getAttribute('aria-pressed')==='true')stopCamera();
  if(recognition){recognition.abort();return}
  const mic=new Speech();mic.lang=tr('en-US','fr-FR','ar-SA');mic.processLocally=true;
  mic.onresult=e=>{
@@ -1010,11 +1036,12 @@ speech.onclick=()=>{
  mic.onend=()=>{recognition=null;speech.setAttribute('aria-pressed','false')};
  try{mic.start();recognition=mic;speech.setAttribute('aria-pressed','true');signals.textContent=voiceHelp}catch{signals.textContent=voiceError}
 };
-function stopInputs(){if(stream||gesture.getAttribute('aria-pressed')==='true')stopCamera();recognition?.abort()}
+function stopInputs(){if(stream||gestureTarget===equipmentMode||gesture.getAttribute('aria-pressed')==='true')stopCamera();recognition?.abort()}
 window.addEventListener('pagehide',stopInputs);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopInputs()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')stopInputs()});
-new IntersectionObserver(([entry])=>{if(!entry.isIntersecting)stopInputs()}).observe($('.cosmos'));
+new IntersectionObserver(([entry])=>{if(!entry.isIntersecting&&gestureTarget!==equipmentMode)stopInputs()}).observe($('.cosmos'));
+new IntersectionObserver(([entry])=>{if(!entry.isIntersecting&&gestureTarget===equipmentMode)stopCamera()}).observe(equipmentStage);
 
 // Guided exploration uses the same selection and links as manual navigation.
 const tourSteps=[
@@ -1079,4 +1106,4 @@ const atlasHolo={
   dirty=true;
  }
 };
-import('./holo.js?v=atlas1').then(({installHolo})=>installHolo({atlasHolo,satellites,openDevice,studio,tools,stopInputs,syncDevices})).catch(e=>console.warn('Holo',e));
+import('./holo.js?v=equipment2').then(({installHolo})=>installHolo({atlasHolo,satellites,openDevice,studio,tools,stopInputs,syncDevices})).catch(e=>console.warn('Holo',e));
