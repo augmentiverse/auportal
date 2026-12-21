@@ -112,11 +112,11 @@ export function installHolo({atlasHolo,satellites,openDevice,studio,tools,stopIn
  const atlasTips=tr('Turn or tilt your head to rotate · Lean in or back to zoom · ↺ Recenter',
  'Tournez ou inclinez la tête pour orienter la galaxie · Avancez ou reculez pour zoomer · ↺ Recentrer',
  'حرّك رأسك لتدوير المجرّة · اقترب أو ابتعد للتكبير والتصغير · ↺ إعادة التوسيط');
- const bar=add('div','holo-bar'),main=add('button','holo-button',title),recenter=add('button','',reset);
- recenter.hidden=true;bar.append(main,recenter);
+ const bar=page.querySelector('.equipment-modes'),main=add('button','holo-button',title),recenter=add('button','',reset);
+ recenter.hidden=true;bar.prepend(main);bar.append(recenter);
  const info=add('div','holo-info'),overlay=add('aside','holo-info');
  for(const el of [info,overlay])el.setAttribute('role','status');
- stage.before(bar,info);
+ stage.before(info);
  tools.before(overlay);
  function say(s,message,help=false){
   if(s.message===message)return;
@@ -209,7 +209,7 @@ export function installHolo({atlasHolo,satellites,openDevice,studio,tools,stopIn
  }
  async function start(button,viewer){
   const same=current?.button===button;finish();if(same)return;
-  stopInputs();atlasInfo.textContent=info.textContent=overlay.textContent='';
+  stopInputs();document.querySelector('#equipment-status').textContent='';atlasInfo.textContent=info.textContent=overlay.textContent='';
   const atlas=button===atlasButton;
   if(atlas)atlasHolo.setTracking(calibrate);
   if(viewer)openDevice(viewer);
@@ -255,7 +255,7 @@ export function installHolo({atlasHolo,satellites,openDevice,studio,tools,stopIn
  }
  const stopHolo=()=>{finish();overlay.textContent=''};
  document.addEventListener('click',e=>{
-  if(e.target.closest('#gesture,.hand-control,.device-expand,#speech')){stopHolo();atlasInfo.textContent=''}
+  if(e.target.closest('#gesture,#equipment-gesture,.hand-control,.device-expand,#speech')){stopHolo();atlasInfo.textContent=''}
  },true);
  studio.addEventListener('close',stopHolo);
  window.addEventListener('pagehide',stopHolo);
