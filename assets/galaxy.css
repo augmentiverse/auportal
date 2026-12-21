@@ -249,3 +249,51 @@ body:has(.device-studio[open]){overflow:hidden}
 .relation-key span:last-child::before{border-top-style:dashed}
 .relation-key span:first-child::before{width:9px;height:9px;border:1px solid currentColor;border-radius:50%;background:radial-gradient(currentColor 38%,transparent 44%)}
 @media(max-width:540px){.relation-key{gap:3px 12px;font-size:11px}.relation-key span::before{width:16px}}
+
+/* Keep the equipment search available without competing with the viewer. */
+#devices.equipment{grid-template-columns:minmax(245px,31%) minmax(0,1fr);gap:clamp(14px,2vw,32px)}
+#devices .intro{padding:18px 0;min-width:0}
+#devices .kicker{font-size:11px;margin:0 0 6px;letter-spacing:.1em}
+#devices h2{font-size:clamp(21px,1.8vw,28px);line-height:1.18;letter-spacing:-.025em;margin:0 0 8px}
+#devices .question{font-size:15px;line-height:1.5;color:var(--muted);max-width:34ch;margin:0}
+#devices .quick{margin:16px 0 0;width:100%;max-width:320px;border-radius:10px;background:var(--panel);border:1px solid var(--line);align-items:center}
+#devices .quick input{font:inherit;font-size:14px;padding:7px 10px;color:var(--ink);background:transparent}
+#devices .quick input::placeholder{color:var(--muted);opacity:1}
+#devices .quick button{width:38px;height:38px;color:var(--ink);background:transparent}
+#devices .quick button:hover{color:var(--accent)}
+#devices .quick svg{width:18px;height:18px}
+#devices .av-object{margin:12px 0;width:100%}
+#devices .av-stage{height:clamp(345px,35vw,570px)}
+#devices:lang(ar) :is(.kicker,h2){letter-spacing:normal}
+@media(max-width:800px){
+ #devices.equipment{grid-template-columns:minmax(0,1fr);gap:6px}
+ #devices .intro{padding:12px 0 0;display:grid;grid-template-columns:1fr minmax(180px,35%);align-items:center;gap:4px 12px}
+ #devices .kicker{display:none}
+ #devices h2{font-size:20px;margin:0}
+ #devices .question{grid-column:1;font-size:14px;max-width:none}
+ #devices .quick{grid-column:2;grid-row:1/3;margin:0}
+ #devices .quick input{font-size:16px}
+ #devices .av-stage{height:clamp(290px,68vw,455px)}
+}
+@media(max-width:600px){
+ #devices .intro{display:block}
+ #devices .intro .question{margin:4px 0 9px}
+ #devices .quick{max-width:100%}
+ #devices .av-stage.duo{height:clamp(430px,116vw,680px)}
+}
+/* The drawing surface keeps its focus, gesture handlers and camera session. */
+.cosmos .galaxy-exit{display:none}
+body:has(.cosmos.expanded){overflow:hidden}
+.cosmos:is(:fullscreen,.expanded){width:100%;height:100vh;height:100dvh;overflow:hidden;padding:0;margin:0;max-width:none}
+.cosmos:is(:fullscreen,.expanded)>:not(.cosmos-grid,.galaxy-exit),
+.cosmos:is(:fullscreen,.expanded) .cosmos-grid>:not(.atlas-view),
+.cosmos:is(:fullscreen,.expanded) .atlas-view>:not(.universe),
+.cosmos:is(:fullscreen,.expanded) .universe>:not(.orbit){display:none!important}
+.cosmos:is(:fullscreen,.expanded) :is(.cosmos-grid,.atlas-view,.atlas-view .universe,.atlas-view .universe .orbit){
+ display:block;position:absolute;inset:0;max-width:none;width:100%;height:100%;min-height:0;padding:0;margin:0;outline:none
+}
+.cosmos:is(:fullscreen,.expanded) .galaxy-exit{
+ display:grid;place-items:center;position:absolute;z-index:10;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));
+ width:40px;height:40px;border-radius:50%;border:1px solid #a5d6e866;background:#06182abe;color:#e6f7ff;font:16px system-ui;cursor:pointer
+}
+.cosmos .galaxy-exit:is(:hover,:focus-visible){background:#123758;border-color:#8affdf;outline:2px solid #8affdf}
