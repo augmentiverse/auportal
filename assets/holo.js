@@ -129,7 +129,8 @@ export function installHolo({atlasHolo,satellites,openDevice,studio,tools,stopIn
   button.setAttribute('aria-pressed',String(on));
   button.textContent=on?stop:button===main?title:'Holo';
   button.title=on?stop:title;
-  button.setAttribute('aria-label',button.title+(button===main||button===atlasButton?'':' · '+button.parentElement.querySelector('model-viewer').alt));
+  const device = button===main || button===atlasButton ? null : button.parentElement.querySelector('model-viewer')?.getAttribute?.('alt');
+  button.setAttribute('aria-label', device ? button.title+' · '+device : button.title);
  }
  function finish(message=''){
   const s=current;if(!s)return;
