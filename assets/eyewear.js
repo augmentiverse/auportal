@@ -1,6 +1,6 @@
 const box=document.querySelector('.av-object');
 const stage=box.querySelector('.av-stage');
-const status=box.querySelector('[role=status]');
+const status=stage.querySelector('[role=status]');
 const picker=box.querySelector('.av-picker');
 const lang=document.documentElement.lang;
 const observation=box.closest('#devices').querySelector('.equipment-note');
@@ -97,5 +97,5 @@ try{
     v.src=v.dataset.mini;
   }
 
-}catch{fail()}
+}catch(error){console.error("3D viewer initialization failed",error);fail()}
 
