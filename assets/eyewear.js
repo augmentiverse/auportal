@@ -7,9 +7,9 @@ const viewers=[stage.querySelector('model-viewer')];
 const fail=()=>{status.hidden=false;status.textContent=status.dataset.error};
 function home(v){
   const wide=stage.classList.contains('duo')||stage.clientWidth/stage.clientHeight<1.48;
-  v.cameraOrbit=wide?'30deg 66deg 103%':'30deg 66deg 82%';
+  v.cameraOrbit=wide?'30deg 66deg 97%':'30deg 66deg 76%';
   v.cameraTarget='auto auto auto';
-  v.fieldOfView=wide?'31deg':'27deg';
+  v.fieldOfView=wide?'29deg':'25deg';
   v.jumpCameraToGoal();
 }
 function zoom(v,factor){
