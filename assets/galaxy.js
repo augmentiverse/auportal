@@ -33,7 +33,7 @@ const satellites=Array.from(document.querySelectorAll('.sat model-viewer'));
 let gestureTarget=0;
 function syncDevices(){
  satellites.forEach((viewer,i)=>{
-  viewer.toggleAttribute('auto-rotate',!paused&&gestureTarget!==i+1);
+  viewer.toggleAttribute('auto-rotate',!paused&&!viewer.dataset.holo&&gestureTarget!==i+1);
   viewer.parentElement.querySelector('.hand-control')?.setAttribute('aria-pressed',String(gestureTarget===i+1));
  });
 }
@@ -1025,3 +1025,5 @@ function endTour(focus=false){
 endTour();
 panel.addEventListener('keydown',e=>{if(e.key==='Escape'&&tourIndex>=0)endTour(true)});
 
+
+import('./holo.js').then(({installHolo})=>installHolo({satellites,openDevice,studio,tools,stopInputs,syncDevices})).catch(e=>console.warn('Holo',e));
