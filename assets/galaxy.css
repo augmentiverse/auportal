@@ -242,3 +242,10 @@ body:has(.device-studio[open]){overflow:hidden}
  .atlas-view .scope .tour-start,.atlas-view #gesture{flex:1 1 auto}
 }
 @media(hover:none) and (pointer:coarse){.atlas-keys:not([hidden]){display:none}}
+
+.relation-key{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 20px;margin:8px auto 2px;font-size:12px;line-height:1.5}
+.relation-key span{display:inline-flex;align-items:center;gap:7px}
+.relation-key span::before{content:'';width:23px;border-top:1.5px solid currentColor}
+.relation-key span:last-child::before{border-top-style:dashed}
+.relation-key span:first-child::before{width:9px;height:9px;border:1px solid currentColor;border-radius:50%;background:radial-gradient(currentColor 38%,transparent 44%)}
+@media(max-width:540px){.relation-key{gap:3px 12px;font-size:11px}.relation-key span::before{width:16px}}
