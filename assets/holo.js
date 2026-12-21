@@ -17,7 +17,7 @@ function dead(value,threshold) {
 
 function tracker(atlas=false) {
   let anchor, orbit, average, since, last;
-  return (sample,now,getOrbit)=>{
+  return (sample,now,getOrbit,direction=1)=>{
     if (!sample) {
       if (!anchor || now-last>600) anchor=average=null;
       return null;
@@ -43,8 +43,8 @@ function tracker(atlas=false) {
     const zoom=dead(Math.log(average.size/anchor.size),.035);
     if(atlas)return {origin:orbit,dx:clamp(horizontal,1.25),dy:clamp(vertical,.85),factor:Math.exp(clamp(zoom*1.8,.95))};
     return {
-      theta:orbit.theta+clamp(horizontal,1.25),
-      phi:Math.max(.08,Math.min(Math.PI-.08,orbit.phi+clamp(vertical,.85))),
+      theta:orbit.theta+direction*clamp(horizontal,1.25),
+      phi:Math.max(.08,Math.min(Math.PI-.08,orbit.phi+direction*clamp(vertical,.85))),
       radius:orbit.radius,
       fov:Math.max(9,Math.min(55,orbit.fov*Math.exp(-clamp(zoom*1.55,.85))))
     };
@@ -79,7 +79,7 @@ export function installHolo({atlasHolo,satellites,openDevice,studio,tools,stopIn
  const error=tr('Holo unavailable. Check the camera and connection.','Holo indisponible. Vérifiez la caméra et la connexion.','تعذّر تشغيل Holo. تحقّق من الكاميرا والاتصال.');
  const denied=tr('Camera permission required.','Autorisez la caméra pour utiliser Holo.','اسمح باستخدام الكاميرا لتشغيل Holo.');
  const page=document.querySelector('.av-object'),stage=page.querySelector('.av-stage');
- let current;
+ let current,mirror=false;
  const add=(tag,name,text='')=>{
   const el=document.createElement(tag);el.className=name;el.textContent=text;
   if(tag==='button')el.type='button';
@@ -102,6 +102,11 @@ export function installHolo({atlasHolo,satellites,openDevice,studio,tools,stopIn
  .atlas-view .atlas-holo-status:not(:empty){text-align:center;color:#b1fff1;padding:6px;font-size:13px;line-height:1.55}
  @media(max-width:630px){.atlas-view .scope .holo-button{order:2;min-width:54px;padding-inline:8px}}
  .holo-bar [hidden]{display:none!important}
+ .device-studio>.holo-mode{position:absolute;top:106px;left:10px;z-index:3;font:500 13px system-ui;background:#0b3445}
+ .holo-mode[hidden]{display:none!important}
+ .holo-mode span{color:#c2d7df}
+ .holo-mode span.active{color:#78f9e2;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+ .holo-mode:focus-visible{outline:2px solid #ffa54d;outline-offset:2px}
  `);
  document.head.append(style);
  const atlasButton=add('button','holo-button','Holo');
@@ -114,6 +119,31 @@ export function installHolo({atlasHolo,satellites,openDevice,studio,tools,stopIn
  'حرّك رأسك لتدوير المجرّة · اقترب أو ابتعد للتكبير والتصغير · ↺ إعادة التوسيط');
  const bar=page.querySelector('.equipment-modes'),main=add('button','holo-button',title),recenter=add('button','',reset);
  recenter.hidden=true;bar.prepend(main);bar.append(recenter);
+ const parallax=tr('Parallax','Parallaxe','اختلاف المنظر'),reflection=tr('Mirror','Miroir','مرآة');
+ const modeHelp=tr('Mirror follows your head. Parallax changes your viewpoint.',
+  'Miroir suit votre tête. Parallaxe change votre point de vue.',
+  'في وضع المرآة يتبع النموذج حركة رأسك. في وضع اختلاف المنظر تتغيّر زاوية الرؤية.');
+ function makeMode(){
+  const b=add('button','holo-mode');
+  b.hidden=true;b.title=modeHelp;
+  b.setAttribute('aria-label',tr('Mirror mode','Mode miroir','وضع المرآة'));
+  b.setAttribute('aria-description',modeHelp);
+  b.onclick=()=>{
+   if(!current||current.atlas)return;
+   mirror=!mirror;
+   updateModes();
+  };
+  return b;
+ }
+ const mode=makeMode(),studioMode=makeMode();
+ bar.append(mode);tools.before(studioMode);
+ function updateModes(){
+  for(const b of [mode,studioMode]){
+   b.setAttribute('aria-pressed',String(mirror));
+   b.replaceChildren(add('span',mirror?'':'active',parallax),' ⇄ ',add('span',mirror?'active':'',reflection));
+  }
+ }
+ updateModes();
  const info=add('div','holo-info'),overlay=add('aside','holo-info');
  for(const el of [info,overlay])el.setAttribute('role','status');
  stage.before(info);
@@ -140,6 +170,7 @@ export function installHolo({atlasHolo,satellites,openDevice,studio,tools,stopIn
   s.worker?.terminate();s.detector?.close();
   s.stream?.getTracks().forEach(t=>t.stop());s.video.srcObject=null;
   state(s.button,false);recenter.hidden=true;
+  mode.hidden=studioMode.hidden=true;
   s.info.textContent=message;
   if(s.viewer){delete s.viewer.dataset.holo;syncDevices()}
  }
@@ -159,11 +190,16 @@ export function installHolo({atlasHolo,satellites,openDevice,studio,tools,stopIn
    return;
   }
   const list=s.viewer?[s.viewer]:[...stage.querySelectorAll('model-viewer')].filter(v=>!v.hidden);
+  // Blend only rotation, preserving the calibrated pose and zoom on both models.
+  const target=mirror?-1:1;
+  const dt=Math.max(0,time-(s.lastPoseTime??time));
+  s.lastPoseTime=time;
+  s.direction=target+(s.direction-target)*Math.exp(-dt/75);
   let moving=false;
   for(const v of list){
    if(!v.loaded)continue;
    if(!s.trackers.has(v))s.trackers.set(v,tracker());
-   const o=s.trackers.get(v)(sample,time,()=>{const {theta,phi,radius}=v.getCameraOrbit();return {theta,phi,radius,fov:v.getFieldOfView()}});
+   const o=s.trackers.get(v)(sample,time,()=>{const {theta,phi,radius}=v.getCameraOrbit();return {theta,phi,radius,fov:v.getFieldOfView()}},s.direction);
    if(!o)continue;
    moving=true;
    v.cameraOrbit=o.theta+'rad '+o.phi+'rad '+o.radius+'m';
@@ -217,6 +253,8 @@ export function installHolo({atlasHolo,satellites,openDevice,studio,tools,stopIn
   const video=document.createElement('video');video.muted=true;video.playsInline=true;
   const s=current={button,viewer,atlas,info:atlas?atlasInfo:viewer?overlay:info,video,trackers:new Map(),time:0};
   state(button,true);recenter.hidden=button!==main;
+  s.direction=mirror?-1:1;
+  mode.hidden=button!==main;studioMode.hidden=!viewer;
   if(viewer){viewer.dataset.holo='on';syncDevices()}
   say(s,wait);
   try{
@@ -265,3 +303,4 @@ export function installHolo({atlasHolo,satellites,openDevice,studio,tools,stopIn
  new IntersectionObserver(([entry])=>{if(!entry.isIntersecting&&current?.atlas)finish()}).observe(atlasHolo.stage);
  new IntersectionObserver(([entry])=>{if(!entry.isIntersecting&&current?.button===main)finish()}).observe(page);
 }
+

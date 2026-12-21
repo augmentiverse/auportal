@@ -1106,4 +1106,5 @@ const atlasHolo={
   dirty=true;
  }
 };
-import('./holo.js?v=equipment2').then(({installHolo})=>installHolo({atlasHolo,satellites,openDevice,studio,tools,stopInputs,syncDevices})).catch(e=>console.warn('Holo',e));
+import('./holo.js?v=mirror1').then(({installHolo})=>installHolo({atlasHolo,satellites,openDevice,studio,tools,stopInputs,syncDevices})).catch(e=>console.warn('Holo',e));
+
