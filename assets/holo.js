@@ -15,7 +15,7 @@ function dead(value,threshold) {
   return Math.sign(value)*Math.max(0,Math.abs(value)-threshold);
 }
 
-function tracker() {
+function tracker(atlas=false) {
   let anchor, orbit, average, since, last;
   return (sample,now,getOrbit)=>{
     if (!sample) {
@@ -33,7 +33,7 @@ function tracker() {
     if (!anchor) {
       if (now-since<480) return null;
       orbit=getOrbit();
-      if (!(orbit?.radius>0)) return null;
+      if (!atlas && !(orbit?.radius>0)) return null;
       anchor={...average};
     }
     const dx=(average.x-anchor.x)/anchor.size;
@@ -41,6 +41,7 @@ function tracker() {
     const horizontal=dead(dx,.035)*.86+dead(average.yaw-anchor.yaw,.03)*1.8;
     const vertical=dead(dy,.035)*.65+dead(average.pitch-anchor.pitch,.03)*1.4;
     const zoom=dead(Math.log(average.size/anchor.size),.035);
+    if(atlas)return {origin:orbit,dx:clamp(horizontal,1.25),dy:clamp(vertical,.85),factor:Math.exp(clamp(zoom*1.8,.95))};
     return {
       theta:orbit.theta+clamp(horizontal,1.25),
       phi:Math.max(.08,Math.min(Math.PI-.08,orbit.phi+clamp(vertical,.85))),
@@ -70,7 +71,7 @@ const options={
  baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'},
  runningMode:'VIDEO',numFaces:1,minFaceDetectionConfidence:.6,minTrackingConfidence:.6
 };
-export function installHolo({satellites,openDevice,studio,tools,stopInputs,syncDevices}){
+export function installHolo({atlasHolo,satellites,openDevice,studio,tools,stopInputs,syncDevices}){
  const lang=document.documentElement.lang;
  const [title,stop,center,lost,live,reset,,...tips]=labels[lang]||labels.en;
  const tr=(en,fr,ar)=>lang==='fr'?fr:lang==='ar'?ar:en;
@@ -96,9 +97,21 @@ export function installHolo({satellites,openDevice,studio,tools,stopInputs,syncD
  .holo-info:empty{display:none}
  .cosmos .device-studio .holo-info{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);width:min(94%,620px);border-radius:14px;background:#041226e8;color:white;padding:10px;pointer-events:none}
  .holo-info strong{color:inherit;display:block}
+ .atlas-view .scope .holo-button{width:auto;min-width:64px;padding-inline:12px;color:#c4fff9;border-color:#5edacd99;background:#0b3445;white-space:nowrap}
+ .atlas-view .scope .holo-button[aria-pressed=true]{color:#ffe1de;background:#632d39;border-color:#ff948c}
+ .atlas-view .atlas-holo-status:not(:empty){text-align:center;color:#b1fff1;padding:6px;font-size:13px;line-height:1.55}
+ @media(max-width:630px){.atlas-view .scope .holo-button{order:2;min-width:54px;padding-inline:8px}}
  .holo-bar [hidden]{display:none!important}
  `);
  document.head.append(style);
+ const atlasButton=add('button','holo-button','Holo');
+ const atlasInfo=add('div','atlas-holo-status');
+ atlasInfo.setAttribute('role','status');
+ atlasHolo.controls.insertBefore(atlasButton,atlasHolo.gesture);
+ atlasHolo.handStatus.after(atlasInfo);
+ const atlasTips=tr('Turn or tilt your head to rotate · Lean in or back to zoom · ↺ Recenter',
+ 'Tournez ou inclinez la tête pour orienter la galaxie · Avancez ou reculez pour zoomer · ↺ Recentrer',
+ 'حرّك رأسك لتدوير المجرّة · اقترب أو ابتعد للتكبير والتصغير · ↺ إعادة التوسيط');
  const bar=add('div','holo-bar'),main=add('button','holo-button',title),recenter=add('button','',reset);
  recenter.hidden=true;bar.append(main,recenter);
  const info=add('div','holo-info'),overlay=add('aside','holo-info');
@@ -109,17 +122,19 @@ export function installHolo({satellites,openDevice,studio,tools,stopInputs,syncD
   if(s.message===message)return;
   s.message=message;
   s.info.replaceChildren(add('strong','',message));
+  if(help&&s.atlas){s.info.append(atlasTips);return}
   if(help)s.info.append(tips[0]+' '+tips[1]+' '+tips[2]);
  }
  function state(button,on){
   button.setAttribute('aria-pressed',String(on));
   button.textContent=on?stop:button===main?title:'Holo';
   button.title=on?stop:title;
-  button.setAttribute('aria-label',button.title+(button===main?'':' · '+button.parentElement.querySelector('model-viewer').alt));
+  button.setAttribute('aria-label',button.title+(button===main||button===atlasButton?'':' · '+button.parentElement.querySelector('model-viewer').alt));
  }
  function finish(message=''){
   const s=current;if(!s)return;
   current=null;
+  if(s.atlas)atlasHolo.setTracking(null);
   cancelAnimationFrame(s.raf);clearTimeout(s.timeout);
   s.worker?.terminate();s.detector?.close();
   s.stream?.getTracks().forEach(t=>t.stop());s.video.srcObject=null;
@@ -130,11 +145,18 @@ export function installHolo({satellites,openDevice,studio,tools,stopInputs,syncD
  function calibrate(){
   if(!current)return;
   current.trackers.clear();
+  if(current.atlas)current.follow=tracker(true);
   if(current.ready)say(current,center,true);
  }
  function apply(s,face,time){
   if(s!==current)return;
   const sample=measure(face,s.video.videoWidth/s.video.videoHeight);
+  if(s.atlas){
+   const pose=s.follow(sample,time,atlasHolo.capture);
+   if(pose)atlasHolo.update(pose);
+   say(s,!sample?lost:pose?live:center,true);
+   return;
+  }
   const list=s.viewer?[s.viewer]:[...stage.querySelectorAll('model-viewer')].filter(v=>!v.hidden);
   let moving=false;
   for(const v of list){
@@ -187,11 +209,13 @@ export function installHolo({satellites,openDevice,studio,tools,stopInputs,syncD
  }
  async function start(button,viewer){
   const same=current?.button===button;finish();if(same)return;
-  stopInputs();info.textContent=overlay.textContent='';
+  stopInputs();atlasInfo.textContent=info.textContent=overlay.textContent='';
+  const atlas=button===atlasButton;
+  if(atlas)atlasHolo.setTracking(calibrate);
   if(viewer)openDevice(viewer);
   const video=document.createElement('video');video.muted=true;video.playsInline=true;
-  const s=current={button,viewer,info:viewer?overlay:info,video,trackers:new Map(),time:0};
-  state(button,true);recenter.hidden=!!viewer;
+  const s=current={button,viewer,atlas,info:atlas?atlasInfo:viewer?overlay:info,video,trackers:new Map(),time:0};
+  state(button,true);recenter.hidden=button!==main;
   if(viewer){viewer.dataset.holo='on';syncDevices()}
   say(s,wait);
   try{
@@ -218,6 +242,7 @@ export function installHolo({satellites,openDevice,studio,tools,stopInputs,syncD
    }catch{fallback(s)}
   }catch(e){if(current===s)finish(e.name==='NotAllowedError'?denied:error)}
  }
+ state(atlasButton,false);atlasButton.onclick=()=>start(atlasButton);
  state(main,false);main.onclick=()=>start(main);
  recenter.onclick=()=>{page.querySelector('[data-action="2"]').click();calibrate()};
  page.addEventListener('click',e=>{if(e.target.closest('.av-picker button,[data-action="2"]'))calibrate()});
@@ -230,11 +255,12 @@ export function installHolo({satellites,openDevice,studio,tools,stopInputs,syncD
  }
  const stopHolo=()=>{finish();overlay.textContent=''};
  document.addEventListener('click',e=>{
-  if(e.target.closest('#gesture,.hand-control,.device-expand,#speech'))stopHolo();
+  if(e.target.closest('#gesture,.hand-control,.device-expand,#speech')){stopHolo();atlasInfo.textContent=''}
  },true);
  studio.addEventListener('close',stopHolo);
  window.addEventListener('pagehide',stopHolo);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopHolo()});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')stopHolo()});
+ new IntersectionObserver(([entry])=>{if(!entry.isIntersecting&&current?.atlas)finish()}).observe(atlasHolo.stage);
  new IntersectionObserver(([entry])=>{if(!entry.isIntersecting&&current?.button===main)finish()}).observe(page);
 }
