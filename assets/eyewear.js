@@ -49,7 +49,44 @@ function keyboard(e,v){
 box.querySelectorAll('[data-action]').forEach((b,i)=>b.onclick=()=>{
   for(const v of viewers)if(!v.hidden&&v.loaded)i===2?home(v):zoom(v,i?0.8:1.25);
 });
-try{
+function has3D(){
+  try{
+    const gl=document.createElement('canvas').getContext('webgl2');
+    if(!gl)return false;
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return true;
+  }catch{return false}
+}
+function showPreviews(){
+  const mini=[...document.querySelectorAll('.sat model-viewer')];
+  const names={fr:['Lunettes','Casque','Comparer'],en:['Glasses','Headset','Compare'],ar:['نظارات','خوذة','مقارنة']}[lang];
+  const message={fr:'Aperçu fixe. Activez WebGL 2 pour manipuler les modèles en 3D.',en:'Still preview. Enable WebGL 2 to interact with the 3D models.',ar:'معاينة ثابتة. فعّل WebGL 2 للتحكم في النموذجين ثلاثيي الأبعاد.'}[lang];
+  const style=document.createElement('style');
+  style.textContent='.equipment-modes,.av-object figcaption,.sat button,.av-stage>model-viewer,.sat>model-viewer{display:none!important}.sat img{width:100%;height:clamp(76px,8.6vw,146px);object-fit:contain}.av-stage img{height:100%;width:100%;min-width:0;object-fit:contain}.av-stage.duo img{width:50%}@media(max-width:600px){.av-stage.duo img{width:100%;height:50%}}';
+  document.head.append(style);
+  const images=['glasses','headset'].map((name,i)=>{
+    const img=new Image();
+    img.alt=names[i];img.src='/assets/'+name+'-preview.webp';
+    stage.append(img);
+    mini[i]?.before(img.cloneNode());
+    return img;
+  });
+  picker.replaceChildren();
+  names.forEach((name,i)=>{
+    const button=document.createElement('button');
+    button.type='button';button.textContent=name;
+    button.onclick=()=>{
+      for(const b of picker.children)b.setAttribute('aria-pressed',String(b===button));
+      stage.classList.toggle('duo',i===2);
+      images.forEach((img,k)=>img.hidden=i!==2&&k!==i);
+      observation.textContent=message;
+    };
+    picker.append(button);
+  });
+  status.hidden=true;picker.hidden=false;picker.lastElementChild.click();
+}
+if(!has3D())showPreviews();
+else try{
   const models=await (await fetch('/assets/eyewear.json')).json();
   const other=viewers[0].cloneNode(false);
   stage.insertBefore(other,status);
@@ -63,7 +100,10 @@ try{
   viewers.forEach((v,i)=>{
     v.alt=models[i][lang];
     v.addEventListener('keydown',e=>keyboard(e,v),true);
-    v.addEventListener('error',fail);
+    v.addEventListener('error',()=>{
+      if(v.src===models[i].src)v.src=models[i].src.replace('.glb','_mini.glb');
+      else fail();
+    });
     v.addEventListener('load',()=>{refresh();home(v)});
   });
   const names=[...models.map(m=>m[lang]),{fr:'Comparer',en:'Compare',ar:'مقارنة'}[lang]];
@@ -76,7 +116,7 @@ try{
       stage.classList.toggle('duo',i===2);
       viewers.forEach((v,k)=>{
         v.hidden=i!==2&&k!==i;
-        if(!v.hidden&&!v.hasAttribute('src'))v.src=models[k].src;
+        if(!v.hidden&&!v.src)v.src=models[k].src;
       });
       requestAnimationFrame(()=>viewers.forEach(v=>{if(v.loaded&&!v.hidden)home(v)}));
       refresh();
@@ -92,10 +132,11 @@ try{
     v.dataset.full=models[i].src;
     v.dataset.mini=models[i].src.replace('.glb','_mini.glb');
     v.addEventListener('error',()=>{
-      if(v.getAttribute('src')===v.dataset.mini)v.src=v.dataset.full;
+      if(v.src===v.dataset.mini)v.src=v.dataset.full;
     });
     v.src=v.dataset.mini;
   }
 
-}catch(error){console.error("3D viewer initialization failed",error);fail()}
+}catch(error){console.error("3D viewer initialization failed",error);showPreviews()}
+
 
