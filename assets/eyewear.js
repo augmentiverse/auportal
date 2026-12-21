@@ -3,6 +3,24 @@ const stage=box.querySelector('.av-stage');
 const status=box.querySelector('[role=status]');
 const picker=box.querySelector('.av-picker');
 const lang=document.documentElement.lang;
+const observation=box.closest('#devices').querySelector('.equipment-note');
+const prompts={
+ fr:[
+  'Faites pivoter les lunettes de profil. Observez les branches et le pont nasal, les points d’appui qui répartissent le poids sur le visage.',
+  'Tournez le casque pour examiner la visière et le système de maintien. Quelles parties du visage restent dégagées ?',
+  'Placez les deux modèles de profil. Comparez leur encombrement et leurs points d’appui. Lequel choisiriez-vous pour une visite de musée, et pourquoi ?'
+ ],
+ en:[
+  'Turn the glasses sideways. Look at the temples and nose bridge to see where the frame rests on the face.',
+  'Rotate the headset to inspect the visor and head support. Which parts of the face remain uncovered?',
+  'View both models from the side. Compare their bulk and support points. Which would you choose for a museum visit, and why?'
+ ],
+ ar:[
+  'أدر النظارات لترى جانبها. لاحظ الذراعين وجسر الأنف وكيف يتوزع وزن الإطار على الوجه.',
+  'أدر الخوذة لتفحّص الواجهة ونظام التثبيت. ما الأجزاء التي تبقى مكشوفة من الوجه؟',
+  'انظر إلى النموذجين من الجانب وقارن حجمهما ونقاط ارتكازهما. أيهما تختار لزيارة متحف؟ ولماذا؟'
+ ]
+};
 const viewers=[stage.querySelector('model-viewer')];
 const fail=()=>{status.hidden=false;status.textContent=status.dataset.error};
 function home(v){
@@ -54,6 +72,7 @@ try{
     button.textContent=name;
     button.onclick=()=>{
       for(const b of picker.children)b.setAttribute('aria-pressed',String(b===button));
+      observation.textContent=prompts[lang][i];
       stage.classList.toggle('duo',i===2);
       viewers.forEach((v,k)=>{
         v.hidden=i!==2&&k!==i;
